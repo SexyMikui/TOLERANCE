@@ -1121,16 +1121,6 @@ body.cine #objTrack,body.cine #fpCross{display:none!important}
 </div></div>
 <script>
 /* =====================================================================
-   RÉGLAGES DU JEU EN LIGNE
-   firebase : coller ici le bloc « firebaseConfig » donné par la console Firebase (voir le guide).
-              Laisser null = jeu hors ligne (comme avant).
-   passwordHash : empreinte du mot de passe d'accès à la version en ligne (mot de passe actuel : GMP2026).
-   ===================================================================== */
-const ONLINE_CFG={
-  firebase:null,
-  passwordHash:'51a13849907a06d26247b75d181b4452985e535015f760a789390a7113925033'
-};
-/* =====================================================================
    STUDENTS_DB — fiches d'apparence de tous les étudiants (une ligne = un étudiant)
    Clé : "NOM|Prénom" (comme sur les cartes). Les valeurs sont en français :
    Taille ........... Petit·e · Moyen·ne · Grand·e
@@ -8526,14 +8516,14 @@ hair61=function(c,cap){const k='h63'+c+(cap?'c':'');if(MT59[k])return MT59[k];co
 const OPT64=()=>{const s=stS();if(!s.opt64)s.opt64={sens:1,inv:0,fps:0};return s.opt64};
 {const _ps=phoneSettings;phoneSettings=function(){const d=_ps();const x=document.createElement('div');x.className='ph-set';const draw=()=>{const o=OPT64();x.innerHTML=`
   <button data-o="sens">Sensibilité souris <span>${o.sens.toFixed(2).replace(/0$/,'')}×</span></button><button data-o="inv">Inverser la caméra <span>${o.inv?'Oui':'Non'}</span></button>
-  <button data-o="fps">Compteur d’images/s <span>${o.fps?'Affiché':'Masqué'}</span></button><button data-o="keys">Clavier <span>ZQSD (Z/W avant)</span></button>`};draw();
+  <button data-o="fps">Compteur d’images/s <span>${o.fps?'Affiché':'Masqué'}</span></button><button data-o="keys">Clavier <span>ZQSD et WASD acceptés</span></button>`};draw();
   x.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=OPT64(),k=b.dataset.o;if(k==='sens'){const L=[.5,.75,1,1.5,2];o.sens=L[(L.indexOf(o.sens)+1)%L.length]}if(k==='inv')o.inv=o.inv?0:1;if(k==='fps')o.fps=o.fps?0:1;save();draw()});d.appendChild(x);return d}}
 /* applique sensibilité et inversion aux deux façons de regarder (souris capturée et bord d'écran) */
 document.addEventListener('mousemove',e=>{if(!T3||!ST||ST.dlg||ST.phone)return;const o=OPT64();if(o.sens===1&&!o.inv)return;const locked=typeof fpLocked==='function'&&fpLocked();const free=typeof MLK!=='undefined'&&MLK.in&&typeof camFree==='function'&&camFree();if(!locked&&!free)return;
   const mx=Math.max(-45,Math.min(45,e.movementX||0)),my=Math.max(-45,Math.min(45,e.movementY||0));const kx=locked?.0026:.0045,ky=locked?.0022:.0034;
   YAW-=mx*kx*(o.sens-1);T3.pitch=Math.max(-.7,Math.min(.55,(T3.pitch||0)-my*ky*(o.sens-1)+(o.inv?2*my*ky*o.sens:0)))},true);
 /* QWERTY : la touche A sert aussi à aller à gauche */
-
+document.addEventListener('keydown',e=>{if(ST&&ST.keys&&e.key&&e.key.toLowerCase()==='a')ST.keys.q=true});document.addEventListener('keyup',e=>{if(ST&&ST.keys&&e.key&&e.key.toLowerCase()==='a')ST.keys.q=false});
 /* compteur FPS */
 let FPS64={t:0,n:0,v:0};function fps64(dt){const o=OPT64();let el=document.getElementById('fps64');if(!o.fps){if(el)el.style.display='none';return}if(!el){el=document.createElement('div');el.id='fps64';el.style.cssText='position:fixed;left:10px;bottom:10px;z-index:70;background:rgba(0,0,0,.6);color:#a3e635;font:600 12px monospace;padding:3px 7px;border-radius:6px;pointer-events:none';document.body.appendChild(el)}
   el.style.display='block';FPS64.t+=dt;FPS64.n++;if(FPS64.t>.5){FPS64.v=Math.round(FPS64.n/FPS64.t);FPS64.t=0;FPS64.n=0;el.textContent=FPS64.v+' img/s'}}
@@ -8602,110 +8592,392 @@ function race64Tick(dt){if(!RACE64)return;if(!ST.drive||ST.map!=='campus'){race6
   if(ST&&ST.drive&&!RACE64&&ST.map==='campus'){const el=document.getElementById('drive63');if(el&&el.innerHTML.indexOf('R :')<0)el.innerHTML+=' · <b>R</b> : course chrono · <b>C</b> : vue · <b>H</b> : klaxon';}
   else if(ST&&ST.drive&&!RACE64){const el=document.getElementById('drive63');if(el&&el.innerHTML.indexOf('C :')<0)el.innerHTML+=' · <b>C</b> : vue · <b>H</b> : klaxon'}}catch(e){}}}
 
-/* =====================================================================
-   v65 — JEU EN LIGNE : pseudo, joueurs visibles, chat, duels de cartes entre joueurs
-   Réglages : ONLINE_CFG (en haut du fichier). Sans configuration Firebase, le mode en ligne
-   reste éteint (sauf ?local=1 dans l'adresse : test sur un seul ordinateur, plusieurs onglets).
-   ===================================================================== */
-const NET={on:false,mode:'',uid:'',players:{},rem:{},chat:[],lastSend:0,lookKey:'',duelWait:null};
-function netEnabled(){return !!(ONLINE_CFG&&ONLINE_CFG.firebase)||/[?&]local=1/.test(location.search)}
-function loadJS(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
-async function netInit(){if(NET.started||!netEnabled())return;NET.started=1;const cfg=ONLINE_CFG.firebase;
-  if(cfg){try{const V='https://www.gstatic.com/firebasejs/10.12.2/';await loadJS(V+'firebase-app-compat.js');await loadJS(V+'firebase-auth-compat.js');await loadJS(V+'firebase-database-compat.js');
-      firebase.initializeApp(cfg);await firebase.auth().signInAnonymously();NET.uid=firebase.auth().currentUser.uid;NET.db=firebase.database();NET.mode='fb';
-      const me=NET.db.ref('tol/players/'+NET.uid);me.onDisconnect().remove();
-      NET.db.ref('tol/players').on('value',s=>{NET.players=s.val()||{};netPlayersChanged()});
-      NET.db.ref('tol/chat').limitToLast(40).on('child_added',s=>netChatIn(s.val()));
-      NET.db.ref('tol/inbox/'+NET.uid).on('child_added',s=>{const m=s.val();s.ref.remove();netMsg(m)});}
-    catch(e){console.warn('En ligne indisponible',e);toast('⚠️ Connexion au serveur impossible : jeu hors ligne');NET.mode='';return}}
-  else{NET.mode='local';NET.uid='L'+Math.random().toString(36).slice(2,9);NET.bc=new BroadcastChannel('tolerance-net');
-    NET.bc.onmessage=e=>{const d=e.data;if(d.k==='p'){if(d.data)NET.players[d.uid]=d.data;else delete NET.players[d.uid];netPlayersChanged()}if(d.k==='c')netChatIn(d.m);if(d.k==='m'&&d.to===NET.uid)netMsg(d.m)};
-    addEventListener('beforeunload',()=>NET.bc.postMessage({k:'p',uid:NET.uid,data:null}));
-    setInterval(()=>{const now=Date.now();let ch=0;Object.keys(NET.players).forEach(u=>{if(u!==NET.uid&&now-(NET.players[u].t||0)>8000){delete NET.players[u];ch=1}});if(ch)netPlayersChanged()},2000)}
-  NET.on=true;netUI();netAsk();}
-function netSetMe(force){if(!NET.on||!S.pseudo)return;const now=Date.now();if(!force&&now-NET.lastSend<140)return;NET.lastSend=now;
-  let look;try{look=JSON.stringify(playerOpts())}catch(e){look=''}
-  const d={n:S.pseudo,map:ST?ST.map:'menu',x:ST?+ST.x.toFixed(2):0,y:ST?+ST.y.toFixed(2):0,yaw:+(YAW||0).toFixed(3),mv:ST&&ST.moving?1:0,duel:G&&G.net?1:0,t:now};if(look!==NET.lookKey||force||now%10<1){d.look=look;NET.lookKey=look}
-  if(NET.mode==='fb'){const r=NET.db.ref('tol/players/'+NET.uid);if(d.look)r.set(d);else r.update(d)}else{NET.players[NET.uid]={...(NET.players[NET.uid]||{}),...d};NET.bc.postMessage({k:'p',uid:NET.uid,data:NET.players[NET.uid]})}}
-function netSend(to,m){m={...m,from:NET.uid,fn:S.pseudo};if(NET.mode==='fb')NET.db.ref('tol/inbox/'+to).push(m);else NET.bc.postMessage({k:'m',to,m})}
-function netChat(txt){txt=String(txt||'').trim().slice(0,160);if(!txt||!NET.on)return;const m={n:S.pseudo,txt,t:Date.now()};if(NET.mode==='fb')NET.db.ref('tol/chat').push(m);else{NET.bc.postMessage({k:'c',m});netChatIn(m)}}
-/* ---------- pseudo ---------- */
-function netAsk(force){if(S.pseudo&&!force)return;modal(`<div class="mbox"><h3>👋 Choisis ton pseudo</h3><p>Il s'affichera au-dessus de ton personnage pour les autres joueurs en ligne.</p>
-  <input id="psd" maxlength="16" value="${(S.pseudo||'').replace(/"/g,'')}" placeholder="ex. Dark Bethus" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ccc;font-size:16px"><div class="acts"><button class="btn pri" id="psdOk">C'est parti</button></div></div>`);
-  const i=$('#psd');i.focus();i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#psdOk').click()});
-  $('#psdOk').onclick=()=>{const v=i.value.replace(/[<>&"]/g,'').trim().slice(0,16);if(v.length<2){i.style.borderColor='#dc2626';return}S.pseudo=v;save();closeModal();netSetMe(true);toast('Tu es en ligne sous le pseudo « '+v+' »')}}
-/* ---------- interface : compteur, liste, chat ---------- */
-function netUI(){if($('#net65'))return;const w=document.createElement('div');w.id='net65';w.innerHTML=`<style>
-  #net65{position:fixed;left:14px;bottom:96px;z-index:65;display:flex;flex-direction:column;gap:6px;align-items:flex-start;font:500 13px/1.35 system-ui,sans-serif;max-width:min(360px,70vw)}
-  #net65 .nb{display:flex;gap:6px}#net65 button{white-space:nowrap;border:0;border-radius:20px;padding:6px 12px;background:rgba(15,23,42,.82);color:#fff;font:600 13px system-ui;cursor:pointer}
-  #net65 .log{display:flex;flex-direction:column;gap:3px}#net65 .log div{background:rgba(15,23,42,.6);color:#fff;padding:3px 9px;border-radius:9px;transition:opacity 1s}
-  #net65 .log b{color:#fdba74}#net65 input{width:min(320px,66vw);padding:8px 11px;border-radius:12px;border:0;font-size:15px;display:none}</style>
-  <div class="log" id="netLog"></div><input id="netIn" maxlength="160" placeholder="Écris un message… (Entrée pour envoyer)"><div class="nb"><button id="netOn">🟢 1 en ligne</button><button id="netCh">💬 Chat</button></div>`;
-  document.body.appendChild(w);const inp=$('#netIn');$('#netCh').onclick=()=>{inp.style.display=inp.style.display==='block'?'none':'block';if(inp.style.display==='block')inp.focus()};$('#netOn').onclick=netList;
-  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){netChat(inp.value);inp.value='';inp.style.display='none';inp.blur()}if(e.key==='Escape'){inp.style.display='none';inp.blur()}});inp.addEventListener('keyup',e=>e.stopPropagation());
-  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&NET.on&&document.activeElement===document.body&&!document.querySelector('#modal.on')){inp.style.display='block';inp.focus();e.preventDefault()}});
-  setInterval(()=>{const show=NET.on&&(document.querySelector('#story.on')||document.querySelector('#menu.on'));w.style.display=show?'flex':'none';const n=Object.keys(NET.players).length||1;$('#netOn').textContent='🟢 '+n+' en ligne';
-    [...$('#netLog').children].forEach(d=>{if(Date.now()-d.dataset.t>14000)d.style.opacity=0;if(Date.now()-d.dataset.t>16000)d.remove()})},500)}
-function netChatIn(m){if(!m||!m.txt)return;const el=$('#netLog');if(!el)return;const d=document.createElement('div');d.dataset.t=Date.now();d.innerHTML=`<b>${String(m.n).replace(/[<>&]/g,'')}</b> : ${String(m.txt).replace(/[<>&]/g,'')}`;el.appendChild(d);while(el.children.length>6)el.firstChild.remove()}
-function netList(){const P=Object.entries(NET.players);modal(`<div class="mbox"><h3>🟢 Joueurs en ligne (${P.length||1})</h3><div style="display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow:auto">
-  ${P.map(([u,p])=>`<div style="display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.05)"><div><b>${String(p.n||'?').replace(/[<>&]/g,'')}</b>${u===NET.uid?' (toi)':''}<br><small>${(MAPS[p.map]&&MAPS[p.map].name)||'Menu'}${p.duel?' · en duel':''}</small></div>
-  ${u===NET.uid||p.duel?'':`<button class="btn pri" data-duel="${u}">⚔️ Défier</button>`}</div>`).join('')}</div><p class="dsmall">Défie un joueur : vous jouez chacun avec votre propre deck.</p><div class="acts"><button class="btn" id="psChg">Changer de pseudo</button><button class="btn" data-x>Fermer</button></div></div>`);
-  document.querySelectorAll('[data-duel]').forEach(b=>b.onclick=()=>{const u=b.dataset.duel;netSend(u,{type:'inv'});NET.duelWait=u;closeModal();toast('⚔️ Défi envoyé à '+(NET.players[u]||{}).n+'… en attente de sa réponse')});$('#psChg').onclick=()=>netAsk(true)}
-/* ---------- autres joueurs en 3D ---------- */
-function nameSprite(t){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 30px system-ui';const w=Math.min(250,g.measureText(t).width+28);g.fillStyle='rgba(15,23,42,.78)';g.beginPath();g.roundRect?g.roundRect(128-w/2,10,w,44,14):g.rect(128-w/2,10,w,44);g.fill();g.fillStyle='#fdba74';g.textAlign='center';g.fillText(t,128,43);
-  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(6,1.5,1);s.renderOrder=999;return s}
-function netPlayersChanged(){/* rien : la boucle 3D lit NET.players */}
-function netRemTick(dt){if(!NET.on||!T3||!T3.root||!ST)return;const live=new Set();
-  Object.entries(NET.players).forEach(([u,p])=>{if(u===NET.uid||!p||p.map!==ST.map||!on3D()||p.duel)return;live.add(u);let R=NET.rem[u];
-    if(!R||(p.look&&p.look!==R.lk)){if(R&&R.c.g.parent)R.c.g.parent.remove(R.c.g);let o;try{o=JSON.parse(p.look||(R&&R.lk)||'{}')}catch(e){o={}}o.noBlob=false;o.seed=o.seed||p.n;const c=makeChar(o);const sp=nameSprite(p.n||'?');sp.position.y=6.3/(.9*(o.height||1));c.g.add(sp);c.g.position.set(p.x,0,p.y);R=NET.rem[u]={c,lk:p.look||(R&&R.lk),ph:0}}
-    if(R.c.g.parent!==T3.root)T3.root.add(R.c.g);const g=R.c.g,k=Math.min(1,dt*10);g.position.x+=(p.x-g.position.x)*k;g.position.z+=(p.y-g.position.z)*k;try{g.position.y=heightAt(g.position.x,g.position.z)}catch(e){}
-    g.rotation.y=lerpAng(g.rotation.y,(p.yaw||0)+Math.PI,k);const mv=p.mv&&Date.now()-(p.t||0)<1500;if(mv){R.ph+=dt*9;swing(R.c,R.ph,.6)}else swing(R.c,0,0)});
-  Object.keys(NET.rem).forEach(u=>{if(!live.has(u)){const R=NET.rem[u];if(R.c.g.parent)R.c.g.parent.remove(R.c.g);if(!NET.players[u])delete NET.rem[u]}})}
-/* ---------- messages : invitations et duel ---------- */
-function netMsg(m){if(!m||!m.type)return;const who=String(m.fn||'Un joueur').replace(/[<>&]/g,'');
-  if(m.type==='inv'){if(G){netSend(m.from,{type:'no',why:'occupé'});return}modal(`<div class="mbox"><div style="font-size:46px">⚔️</div><h3>${who} te défie !</h3><p>Duel de cartes en ligne, chacun avec son deck.</p><div class="acts"><button class="btn" id="dNo">Refuser</button><button class="btn pri" id="dYes">Accepter</button></div></div>`);
-    $('#dNo').onclick=()=>{closeModal();netSend(m.from,{type:'no'})};$('#dYes').onclick=()=>{closeModal();if(S.deck.length!==DECK){S.deck=completeDeck(S.deck);save()}netSend(m.from,{type:'acc',deck:JSON.stringify(S.deck)});
-      G={net:{role:'guest',peer:m.from,peerName:who},p:[],opp:{n:who,av:'🧑‍🔧',rew:40},waiting:true};toast('Duel accepté ! Chargement…')};return}
-  if(m.type==='no'){if(NET.duelWait===m.from){NET.duelWait=null;toast(who+(m.why?' est déjà occupé':' a refusé le duel'))}return}
-  if(m.type==='acc'){if(NET.duelWait!==m.from||G)return;NET.duelWait=null;let deck=[];try{deck=JSON.parse(m.deck)}catch(e){}pvpHostStart(m.from,who,deck);return}
-  if(m.type==='snap'){if(G&&G.net&&G.net.role==='guest'&&G.net.peer===m.from)pvpApply(m.s);return}
-  if(m.type==='act'){if(G&&G.net&&G.net.role==='host'&&G.net.peer===m.from)pvpHostAct(m);return}
-  if(m.type==='quit'){if(G&&G.net&&G.net.peer===m.from&&!G.over){G.over=true;toast(who+' a quitté le duel');setTimeout(()=>endGame(true),300)}return}}
-/* ---------- duel en ligne : l'hôte fait tourner la partie, l'invité envoie ses actions ---------- */
-function pvpHostStart(gu,gn,deck){if(S.deck.length!==DECK){S.deck=completeDeck(S.deck);save()}deck=(deck||[]).filter(id=>CARDS[id]);if(deck.length<DECK)deck=completeDeck(deck);
-  G={p:[mkPlayer('Toi','🧑‍🔧',S.deck,false),mkPlayer(gn,'🧑‍🎓',deck,false)],cur:0,over:false,opp:{n:gn,av:'🧑‍🎓',rew:40,k:-1},sel:null,pend:null,busy:false,log:'Duel en ligne contre '+gn+' !',net:{role:'host',peer:gu,peerName:gn}};
-  G.rule=ruleToday();const RU=G.rule;G.p.forEach(p=>{if(RU.mana)p.maxMana+=RU.mana;if(RU.hp){p.hp=p.max=RU.hp}});G.buffs={};
-  for(let i=0;i<3+(RU.draw||0);i++)draw(0,true);for(let i=0;i<4+(RU.draw||0);i++)draw(1,true);G.ret=document.querySelector('#story.on')?'story':'menu';G.hist=[];log(G.log);go('game');startTurn(0)}
-function pvpSnap(fx){const o={p:G.p,cur:G.cur,over:G.over,turn:G.turn,log:G.log,hist:(G.hist||[]).slice(-20),rule:G.rule,fx};netSend(G.net.peer,{type:'snap',s:JSON.stringify(o)})}
-function pvpApply(s){let o;try{o=JSON.parse(s)}catch(e){return}const net=G.net,wasCur=G.cur,first=!!G.waiting;const me=o.p[1],op=o.p[0];me.name='Toi';op.name=net.peerName;me.ai=false;op.ai=false;
-  const sel=G.sel?G.sel.uid:null,pend=G.pend;
-  G={p:[me,op],cur:1-o.cur,over:o.over,turn:o.turn,log:o.log,hist:(o.hist||[]).map(h=>({...h,pi:1-h.pi})),rule:o.rule,fx:(o.fx||[]).map(f=>({...f,key:String(f.key).replace(/^h([01])/,(m0,d)=>'h'+(1-d))})),busy:false,anim:false,net,opp:{n:net.peerName,av:'🧑‍🔧',rew:40},buffs:{},ret:G.ret||(document.querySelector('#story.on')?'story':'menu'),endShown:G.endShown};
-  G.sel=sel&&G.cur===0?me.board.find(u=>u.uid===sel)||null:null;G.pend=G.cur===0?pend:null;
-  if(!document.querySelector('#game.on'))go('game');render();if(G.cur===0&&(wasCur!==0||first)&&!G.over)flash('À toi !');
-  if(o.over&&!G.endShown){G.endShown=1;setTimeout(()=>endGame(me.hp>0),700)}}
-function pvpRefOut(t){return t?{pi:1-t.pi,hero:!!t.hero,uid:t.u?t.u.uid:null}:null}
-function pvpRefIn(r){if(!r)return null;if(r.hero)return{hero:true,pi:r.pi};const u=P(r.pi).board.find(x=>x.uid===r.uid);return u?{u,pi:r.pi}:null}
-function pvpHostAct(m){if(!G||G.over||G.cur!==1)return;if(m.a==='play'){playCard(1,m.idx,pvpRefIn(m.t));render()}else if(m.a==='atk'){const un=P(1).board.find(x=>x.uid===m.uid);if(un)attack(1,un,pvpRefIn(m.t));render()}else if(m.a==='end'){G.busy=true;render();endTurn()}}
-{const _pc=playCard;playCard=function(pi,idx,t){if(G&&G.net&&G.net.role==='guest'){netSend(G.net.peer,{type:'act',a:'play',idx,t:pvpRefOut(t)});G.busy=true;return true}return _pc(pi,idx,t)}}
-{const _at=attack;attack=function(pi,un,ref){if(G&&G.net&&G.net.role==='guest'){netSend(G.net.peer,{type:'act',a:'atk',uid:un.uid,t:pvpRefOut(ref)});G.busy=true;return}return _at(pi,un,ref)}}
-{const _et=endTurn;endTurn=function(){if(G&&G.net&&G.net.role==='guest'){if(G.cur===0)netSend(G.net.peer,{type:'act',a:'end'});G.busy=true;return}return _et()}}
-{const _r=render;render=function(){const fx=G&&G.net&&G.net.role==='host'&&G.fx?[...G.fx]:null;const r=_r.apply(this,arguments);if(G&&G.net&&G.net.role==='host'){clearTimeout(NET.snT);const f=fx;NET.snT=setTimeout(()=>{if(G&&G.net)pvpSnap(f||[])},30)}return r}}
-{const _eg=endGame;endGame=function(win){if(!(G&&G.net))return _eg(win);const net=G.net,rew=win?40:10;S.t+=rew;S.pvp=S.pvp||{w:0,l:0};win?S.pvp.w++:S.pvp.l++;save();if(win)confetti(120);
-  modal(`<div class="mbox"><div style="font-size:52px">${win?'🏆':'🤝'}</div><h3>${win?'Victoire en ligne !':'Défaite en ligne'}</h3><p>${win?'Tu as battu':'Bien joué à'} <b>${net.peerName}</b>.<br><b style="color:var(--ink)">+${rew} 🎟 tickets RU</b><br><small>Bilan en ligne : ${S.pvp.w} victoire(s), ${S.pvp.l} défaite(s)</small></p><div class="acts"><button class="btn pri" id="pvOk">Retour</button></div></div>`);
-  $('#pvOk').onclick=()=>{closeModal();const rt=G&&G.ret;G=null;go(rt==='story'?'story':'menu')}}}
-/* quitter l'écran de duel en cours = abandon */
-{const _go=go;go=function(id){if(id!=='game'&&G&&G.net&&!G.over&&document.querySelector('#game.on')){netSend(G.net.peer,{type:'quit'});G=null}const r=_go.apply(this,arguments);if(NET.on&&id==='story')setTimeout(()=>netSetMe(true),300);return r}}
-{const _t=v55Tick;v55Tick=function(dt){_t(dt);try{netRemTick(dt);netSetMe()}catch(e){}}}
-/* hors exploration (menu, duel) on continue de signaler sa présence */
-setInterval(()=>{try{if(NET.on&&!document.querySelector('#story.on'))netSetMe(true)}catch(e){}},2500);
-/* ---------- mot de passe d'accès (version en ligne) ---------- */
-async function pwGate(){const h=ONLINE_CFG&&ONLINE_CFG.passwordHash;if(!h||!/^https?:/.test(location.protocol))return;try{if(localStorage.getItem('tol_pw')===h)return}catch(e){}
-  const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-  const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:9999;background:#0f172a;display:flex;align-items:center;justify-content:center;font-family:system-ui';d.innerHTML=`<div style="background:#fff;padding:28px;border-radius:18px;max-width:340px;width:90%;text-align:center"><div style="font-size:40px">🔒</div><h2 style="margin:8px 0">TOLÉRANCE</h2><p style="color:#475569">Jeu réservé à la promo GMP. Entre le mot de passe :</p><input id="pwI" type="password" style="width:100%;padding:11px;border-radius:10px;border:1px solid #cbd5e1;font-size:16px"><button id="pwB" style="margin-top:12px;width:100%;padding:11px;border:0;border-radius:10px;background:#f26b1d;color:#fff;font-weight:700;font-size:16px">Entrer</button><p id="pwM" style="color:#dc2626;min-height:20px"></p></div>`;
-  document.body.appendChild(d);const go2=async()=>{if(await sha($('#pwI').value)===h){try{localStorage.setItem('tol_pw',h)}catch(e){}d.remove()}else $('#pwM').textContent='Mot de passe incorrect'};$('#pwB').onclick=go2;$('#pwI').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')go2()})}
-pwGate();setTimeout(netInit,800);
-
 load();Object.keys(S.adj||{}).forEach(id=>{const c=CARDS[id];if(c&&c.stu&&c.stu.nom!=='BOIS')applyStats(c)});tickFree();renderMenu();qState();qBadge();
+</script>
+<script>
+/* =====================================================================
+   TOLÉRANCE EN LIGNE — présence, chat, joueurs en 3D, duels de cartes
+   Serveur : Firebase Realtime Database (ou ?local=1 pour tester entre
+   deux onglets du même navigateur, sans serveur).
+   ===================================================================== */
+(function(){
+const FB_CONFIG={"apiKey":"AIzaSyCkCEvTlylB6O1rXODZPub65REvQNP4hl0","authDomain":"tolerancegmp.firebaseapp.com","databaseURL":"https://tolerancegmp-default-rtdb.europe-west1.firebasedatabase.app","projectId":"tolerancegmp","storageBucket":"tolerancegmp.firebasestorage.app","messagingSenderId":"634522047422","appId":"1:634522047422:web:a1b0c92b9afc133c405fef"};
+const ACCESS_PW='GMP2026';
+const QS=new URLSearchParams(location.search);
+const MODE=QS.get('local')==='1'?'local':(FB_CONFIG?'fb':'off');
+if(MODE==='off')return;
+const R='tol',WIN_T=40,LOSE_T=10,STALE=25000;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get:k=>{try{return (k==='tol_pseudo'&&MODE==='local'?sessionStorage:localStorage).getItem(k)}catch(e){return null}},set:(k,v)=>{try{(k==='tol_pseudo'&&MODE==='local'?sessionStorage:localStorage).setItem(k,v)}catch(e){}}};
+
+/* ---------------- couche base de données ---------------- */
+function dbLocal(){
+  const K='tolnet_local',subs=[],dis=[];let bc=null,n=0;try{bc=new BroadcastChannel('tolnet')}catch(e){}
+  const read=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}};
+  const parts=p=>p.split('/').filter(Boolean);
+  const get=(T,p)=>parts(p).reduce((o,k)=>o==null?undefined:o[k],T);
+  const fire=()=>{const T=read();subs.forEach(s=>{const v=get(T,s.p)??null;const j=JSON.stringify(v);if(j!==s.last){s.last=j;try{s.cb(v)}catch(e){console.error(e)}}})};
+  const write=(p,v)=>{const T=read(),ks=parts(p);let o=T;for(let i=0;i<ks.length-1;i++){if(typeof o[ks[i]]!=='object'||o[ks[i]]===null)o[ks[i]]={};o=o[ks[i]]}
+    if(v==null)delete o[ks[ks.length-1]];else o[ks[ks.length-1]]=JSON.parse(JSON.stringify(v));
+    try{localStorage.setItem(K,JSON.stringify(T))}catch(e){}bc&&bc.postMessage(1);setTimeout(fire,0)};
+  addEventListener('storage',e=>{if(e.key===K)fire()});if(bc)bc.onmessage=fire;
+  addEventListener('pagehide',()=>dis.forEach(([p,v])=>write(p,v)));
+  const uid='L'+Math.random().toString(36).slice(2,10);
+  return{uid:async()=>uid,set:async(p,v)=>write(p,v),update:async(p,o)=>Object.entries(o).forEach(([k,v])=>write(p+'/'+k,v)),
+    push:(p,v)=>{const k=Date.now().toString(36)+(n++).toString(36).padStart(4,'0')+Math.random().toString(36).slice(2,5);write(p+'/'+k,v);return k},
+    on:(p,cb)=>{const s={p,cb,last:undefined};subs.push(s);setTimeout(fire,0);return()=>{const i=subs.indexOf(s);if(i>-1)subs.splice(i,1)}},
+    onDis:(p,v)=>{const e=[p,v];dis.push(e);return()=>{const i=dis.indexOf(e);if(i>-1)dis.splice(i,1)}},
+    now:()=>Date.now()};
+}
+const loadJS=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Chargement impossible : '+src));document.head.appendChild(s)});
+async function dbFb(){
+  const base='https://www.gstatic.com/firebasejs/10.12.2/';
+  for(const m of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-database-compat.js'])await loadJS(base+m);
+  firebase.initializeApp(FB_CONFIG);const db=firebase.database(),r=p=>db.ref(p);let off=0;
+  r('.info/serverTimeOffset').on('value',s=>{off=s.val()||0});
+  return{uid:()=>new Promise((res,rej)=>{const a=firebase.auth();const un=a.onAuthStateChanged(u=>{if(u){un();res(u.uid)}else a.signInAnonymously().catch(rej)})}),
+    set:(p,v)=>r(p).set(v),update:(p,o)=>r(p).update(o),push:(p,v)=>r(p).push(v).key,
+    on:(p,cb,lim)=>{let q=r(p);if(lim)q=q.limitToLast(lim);const h=s=>cb(s.val());q.on('value',h,e=>console.warn('[net]',p,e&&e.message));return()=>q.off('value',h)},
+    onDis:(p,v)=>{const d=r(p).onDisconnect();v==null?d.remove():d.set(v);return()=>d.cancel()},
+    now:()=>Date.now()+off};
+}
+
+/* ---------------- état ---------------- */
+let DB=null;
+const NET={uid:null,name:null,peers:{},looks:{},out:null,seenInv:new Set(),chatOpen:false,listOpen:false,lastSeen:+(LS.get('tol_chatSeen')||0),msgs:[],pfx:[],pev:[],pubT:0,ready:false};
+window.NET_STATE=NET;
+const inDuel=()=>!!(typeof G!=='undefined'&&G&&G.net&&!G.netDone);
+const screenNow=()=>document.querySelector('#game.on')?'game':document.querySelector('#story.on')?'story':'menu';
+const mapName=m=>(typeof MAPS!=='undefined'&&MAPS[m]&&MAPS[m].name)||m||'';
+const peerList=()=>{if(!DB)return[];const now=DB.now();return Object.entries(NET.peers).filter(([u,p])=>p&&p.n&&now-(p.t||0)<STALE).map(([u,p])=>({u,...p}))};
+
+/* ---------------- styles + interface ---------------- */
+const css=document.createElement('style');css.textContent=`
+#netGate{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at center,#2a1d3f,#0b0a10)}
+#netGate .gb{background:#fff;border-radius:22px;padding:26px;max-width:360px;width:100%;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.5);font-family:inherit;color:#16181d}
+#netGate h3{margin:6px 0 4px;font-size:22px}#netGate p{margin:0 0 14px;color:#6b5f73;font-size:14px}
+#netGate input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1.5px solid #16181d;font:inherit;font-size:16px;margin-bottom:10px}
+#netGate button{width:100%;padding:12px;border-radius:12px;border:0;background:#f26b1d;color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+#netGate .err{color:#e5484d;font-size:13px;min-height:18px;margin:-4px 0 6px}
+#netW{position:fixed;left:12px;bottom:12px;z-index:55;display:flex;gap:8px;font-family:inherit}
+#netW.hid,#netPanel.hid,#netChat.hid{display:none!important}
+body.cine #netW,body.cine #netPanel,body.cine #netChat{display:none!important}
+#netW>button{border:0;border-radius:999px;padding:8px 13px;background:rgba(18,16,26,.82);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;backdrop-filter:blur(6px);box-shadow:0 4px 16px rgba(0,0,0,.3);position:relative}
+#netW>button:hover{background:rgba(40,32,58,.92)}
+#netW .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:5px;box-shadow:0 0 6px #22c55e}
+#netW .dot.off{background:#9ca3af;box-shadow:none}
+#netUnread{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;font-style:normal;display:none;align-items:center;justify-content:center;padding:0 4px}
+#netUnread.on{display:flex}
+.netp{position:fixed;left:12px;bottom:58px;z-index:55;width:min(320px,calc(100vw - 24px));max-height:min(420px,60vh);display:flex;flex-direction:column;background:rgba(18,16,26,.92);color:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.45);backdrop-filter:blur(8px);font-family:inherit;font-size:14px;overflow:hidden}
+.netp h4{margin:0;padding:11px 14px;font-size:14px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between;align-items:center}
+.netp h4 button{background:none;border:0;color:#fff;font-size:18px;cursor:pointer;line-height:1}
+#netList{overflow:auto;padding:6px}
+.npl{display:flex;align-items:center;gap:8px;padding:8px;border-radius:10px}.npl:hover{background:rgba(255,255,255,.06)}
+.npl .nm{flex:1;min-width:0}.npl .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.npl .nm small{color:#a9a3b8;font-size:12px}
+.npl button{border:0;border-radius:10px;padding:7px 10px;background:#f26b1d;color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.npl button:disabled{background:#4b4658;color:#a9a3b8;cursor:default}
+.npl.me b::after{content:' (toi)';font-weight:400;color:#a9a3b8}
+#netMsgs{flex:1;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:5px;min-height:120px}
+#netMsgs .m{line-height:1.35;word-wrap:break-word}#netMsgs .m b{color:#fdba74}#netMsgs .m.me b{color:#86efac}#netMsgs .m small{color:#77718a;font-size:11px;margin-left:4px}
+#netMsgs .empty{color:#a9a3b8;text-align:center;margin:auto}
+#netForm{display:flex;gap:6px;padding:8px;border-top:1px solid rgba(255,255,255,.1)}
+#netIn{flex:1;min-width:0;border:0;border-radius:10px;padding:9px 11px;font:inherit;font-size:14px;background:rgba(255,255,255,.1);color:#fff;outline:none}
+#netIn::placeholder{color:#a9a3b8}
+#netForm button{border:0;border-radius:10px;padding:0 12px;background:#f26b1d;color:#fff;font-size:15px;cursor:pointer}
+#netLab{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.lnet{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:auto;cursor:pointer;will-change:transform;display:flex;flex-direction:column;align-items:center;gap:3px}
+.lnet span{background:rgba(18,16,26,.78);color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;border:1.5px solid #22c55e}
+.lnet span.duel{border-color:#f26b1d}
+.lnet q{quotes:none;background:#fff;color:#16181d;font-size:12px;padding:5px 9px;border-radius:12px;max-width:220px;white-space:normal;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+`;document.head.appendChild(css);
+
+function gateUI(){return new Promise(res=>{
+  const needPw=LS.get('tol_pw')!==ACCESS_PW,needName=!LS.get('tol_pseudo');
+  if(!needPw&&!needName){res();return}
+  const g=document.createElement('div');g.id='netGate';document.body.appendChild(g);
+  const stop=e=>e.stopPropagation();['keydown','keyup','keypress'].forEach(t=>g.addEventListener(t,stop));
+  const askName=()=>{g.innerHTML=`<form class="gb"><div style="font-size:44px">🧑‍🔧</div><h3>Ton pseudo</h3><p>C’est le nom que verront les autres joueurs.</p><input id="ngN" maxlength="16" autocomplete="off" placeholder="ex. Elliot"><div class="err" id="ngE"></div><button>Entrer sur le campus</button></form>`;
+    const f=g.querySelector('form'),i=g.querySelector('#ngN');setTimeout(()=>i.focus(),50);
+    f.onsubmit=e=>{e.preventDefault();const v=i.value.replace(/\s+/g,' ').trim();if(v.length<2){g.querySelector('#ngE').textContent='Au moins 2 caractères';return}LS.set('tol_pseudo',v);g.remove();res()}};
+  if(needPw){g.innerHTML=`<form class="gb"><div style="font-size:44px">⚙️</div><h3>TOLÉRANCE</h3><p>Le TCG du BUT GMP · accès réservé à la promo</p><input id="ngP" type="password" autocomplete="off" placeholder="Mot de passe"><div class="err" id="ngE"></div><button>Valider</button></form>`;
+    const f=g.querySelector('form'),i=g.querySelector('#ngP');setTimeout(()=>i.focus(),50);
+    f.onsubmit=e=>{e.preventDefault();if(i.value.trim()!==ACCESS_PW){g.querySelector('#ngE').textContent='Mot de passe incorrect';i.select();return}LS.set('tol_pw',ACCESS_PW);needName?askName():(g.remove(),res())}}
+  else askName();
+})}
+
+function buildUI(){
+  const w=document.createElement('div');w.id='netW';w.innerHTML=`<button id="netOnB" title="Joueurs connectés"><i class="dot off"></i><b id="netN">…</b> en ligne</button><button id="netChatB" title="Chat (Entrée)">💬 Chat<i id="netUnread"></i></button>`;
+  const pl=document.createElement('div');pl.id='netPanel';pl.className='netp hid';pl.innerHTML=`<h4><span>🟢 Joueurs en ligne</span><button data-nx>×</button></h4><div id="netList"></div>`;
+  const ch=document.createElement('div');ch.id='netChat';ch.className='netp hid';ch.innerHTML=`<h4><span>💬 Chat de la promo</span><button data-nx>×</button></h4><div id="netMsgs"></div><form id="netForm"><input id="netIn" maxlength="200" autocomplete="off" placeholder="Écris un message…"><button title="Envoyer">➤</button></form>`;
+  document.body.append(w,pl,ch);
+  const inp=ch.querySelector('#netIn');const stop=e=>{e.stopPropagation();if(e.type==='keydown'&&e.key==='Escape'){toggleChat(false);inp.blur()}};
+  ['keydown','keyup','keypress'].forEach(t=>inp.addEventListener(t,stop));
+  inp.addEventListener('focus',()=>{if(typeof ST!=='undefined'&&ST&&ST.keys)ST.keys={}});
+  w.querySelector('#netOnB').onclick=()=>toggleList();w.querySelector('#netChatB').onclick=()=>toggleChat();
+  pl.querySelector('[data-nx]').onclick=()=>toggleList(false);ch.querySelector('[data-nx]').onclick=()=>toggleChat(false);
+  ch.querySelector('#netForm').onsubmit=e=>{e.preventDefault();const m=inp.value.trim();if(!m)return;inp.value='';sendChat(m)};
+  pl.addEventListener('click',e=>{const b=e.target.closest('[data-duel]');if(b&&!b.disabled)challenge(b.dataset.duel)});
+  /* Entrée = ouvrir le chat (hors dialogue, hors fenêtre) */
+  window.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target===inp)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+    if(document.getElementById('netGate')||document.querySelector('#modal.on')||document.querySelector('#game.on')||document.body.classList.contains('cine'))return;
+    if(typeof ST!=='undefined'&&ST&&ST.dlg&&document.querySelector('#story.on'))return;
+    e.preventDefault();e.stopPropagation();toggleChat(true);setTimeout(()=>inp.focus(),0)},true);
+  setInterval(()=>{const hide=!!document.querySelector('#game.on');w.classList.toggle('hid',hide);if(hide){pl.classList.add('hid');ch.classList.add('hid')}else{pl.classList.toggle('hid',!NET.listOpen);ch.classList.toggle('hid',!NET.chatOpen)}},300);
+}
+function toggleList(v){NET.listOpen=v??!NET.listOpen;if(NET.listOpen)NET.chatOpen=false;$('#netPanel').classList.toggle('hid',!NET.listOpen);$('#netChat').classList.toggle('hid',!NET.chatOpen);renderList()}
+function toggleChat(v){NET.chatOpen=v??!NET.chatOpen;if(NET.chatOpen)NET.listOpen=false;$('#netPanel').classList.toggle('hid',!NET.listOpen);$('#netChat').classList.toggle('hid',!NET.chatOpen);if(NET.chatOpen){markSeen();renderChat();setTimeout(()=>$('#netIn').focus(),0)}}
+function renderList(){
+  const L=peerList().sort((a,b)=>(b.u===NET.uid)-(a.u===NET.uid)||a.n.localeCompare(b.n));
+  $('#netN').textContent=L.length;const dot=$('#netW .dot');if(dot)dot.classList.toggle('off',!NET.ready);
+  if(!NET.listOpen)return;
+  const where=p=>p.s==='game'||p.d?'⚔️ en duel':p.s==='story'?'📍 '+esc(mapName(p.m)):'📱 au menu';
+  $('#netList').innerHTML=L.length?L.map(p=>{const me=p.u===NET.uid;const dis=me||p.d||inDuel()||NET.out;
+    return `<div class="npl ${me?'me':''}"><div class="nm"><b>${esc(p.n)}</b><small>${where(p)}</small></div>${me?'':`<button data-duel="${esc(p.u)}" ${dis?'disabled':''}>⚔️ Défier</button>`}</div>`}).join(''):'<p style="color:#a9a3b8;text-align:center;padding:14px">Connexion…</p>';
+}
+function markSeen(){const t=NET.msgs.length?NET.msgs[NET.msgs.length-1].t:0;if(t>NET.lastSeen){NET.lastSeen=t;LS.set('tol_chatSeen',t)}updUnread()}
+function updUnread(){const n=NET.msgs.filter(m=>m.t>NET.lastSeen&&m.u!==NET.uid).length;const b=$('#netUnread');if(!b)return;b.textContent=n>9?'9+':n;b.classList.toggle('on',n>0&&!NET.chatOpen)}
+function renderChat(){
+  const box=$('#netMsgs');if(!box)return;const atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-30;
+  const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+  box.innerHTML=NET.msgs.length?NET.msgs.map(m=>`<div class="m ${m.u===NET.uid?'me':''}"><b>${esc(m.n)}</b><small>${hm(m.t)}</small><br>${esc(m.m)}</div>`).join(''):'<div class="empty">Personne n’a encore rien dit. Lance la discussion !</div>';
+  if(atEnd||NET.chatJust){box.scrollTop=box.scrollHeight;NET.chatJust=false}
+}
+function sendChat(m){NET.chatJust=true;DB.push(R+'/chat',{u:NET.uid,n:NET.name,m:m.slice(0,200),t:DB.now()})}
+
+/* ---------------- présence ---------------- */
+let lastPres='',lastBeat=0;
+function presenceTick(){
+  if(!NET.ready)return;
+  const s=screenNow(),story=s==='story'&&typeof ST!=='undefined'&&ST;
+  const o={n:NET.name,s,m:story?ST.map:'',x:story?Math.round(ST.x*10)/10:0,z:story?Math.round(ST.y*10)/10:0,
+    f:story&&typeof T3!=='undefined'&&T3&&T3.pl?Math.round(T3.pl.g.rotation.y*100)/100:0,d:inDuel()?1:0};
+  const k=JSON.stringify(o),now=Date.now();
+  if(k===lastPres&&now-lastBeat<5000)return;lastPres=k;lastBeat=now;o.t=DB.now();DB.update(R+'/p/'+NET.uid,o);
+  const lk=JSON.stringify(typeof lookNow==='function'?lookNow():{});if(lk!==NET.myLook){NET.myLook=lk;DB.set(R+'/look/'+NET.uid,lk)}
+}
+
+/* ---------------- joueurs en 3D ---------------- */
+const GH={};let labBox=null,lastTk=0;
+function ghostMake(u){
+  let L={};try{L=JSON.parse(NET.looks[u]||'{}')}catch(e){}
+  const c=makeChar(playerOpts({...(typeof LOOK_DEF!=='undefined'?LOOK_DEF:{}),...L}));c.g.userData.netUid=u;T3.scene.add(c.g);
+  const el=document.createElement('div');el.className='lnet';el.innerHTML='<q style="display:none"></q><span></span>';el.onclick=e=>{e.stopPropagation();peerMenu(u)};
+  el.addEventListener('pointerdown',e=>e.stopPropagation());
+  return{c,el,lk:NET.looks[u]||'',face:0,first:true};
+}
+function ghostDrop(u){const g=GH[u];if(!g)return;if(g.c.g.parent)g.c.g.parent.remove(g.c.g);g.el.remove();delete GH[u]}
+function netTick3D(){
+  const t=performance.now(),dt=Math.min(.05,(t-(lastTk||t))/1000);lastTk=t;
+  const ok=NET.ready&&on3D()&&typeof ST!=='undefined'&&ST&&!T3.menu&&document.querySelector('#story.on');
+  if(!ok){for(const u in GH)ghostDrop(u);return}
+  const sm=document.getElementById('smap');if(!labBox||!labBox.isConnected||labBox.parentNode!==sm){labBox=document.createElement('div');labBox.id='netLab';sm.appendChild(labBox)}
+  const want=new Set(),now=DB.now(),v=new THREE.Vector3();
+  for(const p of peerList()){
+    if(p.u===NET.uid||p.s!=='story'||p.m!==ST.map)continue;want.add(p.u);
+    let g=GH[p.u];if(g&&g.lk!==(NET.looks[p.u]||'')){ghostDrop(p.u);g=null}
+    if(!g){try{g=GH[p.u]=ghostMake(p.u)}catch(e){console.warn('[net] avatar',e);continue}}
+    if(!g.el.isConnected)labBox.appendChild(g.el);
+    const C=g.c,gp=C.g.position,dx=p.x-gp.x,dz=p.z-gp.z,d=Math.hypot(dx,dz);
+    if(g.first||d>40){gp.set(p.x,heightAt(p.x,p.z),p.z);C.g.rotation.y=p.f||0;g.first=false}
+    else{const k=1-Math.exp(-dt*7);gp.x+=dx*k;gp.z+=dz*k;gp.y+=(heightAt(gp.x,gp.z)-gp.y)*.25}
+    const mv=d>.25;if(mv)g.face=Math.atan2(dx,dz);
+    C.g.rotation.y=lerpAng(C.g.rotation.y,mv?g.face:(p.f||0),1-Math.exp(-dt*10));
+    C.ph+=mv?dt*13:0;C.amp+=((mv?.62:0)-C.amp)*.2;try{swing(C,C.ph,C.amp);charLife(C,dt,null)}catch(e){}
+    const sp=g.el.querySelector('span'),q=g.el.querySelector('q');
+    const nm=esc(p.n)+(p.d?' ⚔️':'');if(sp._t!==nm){sp._t=nm;sp.innerHTML=nm;sp.classList.toggle('duel',!!p.d)}
+    const say=NET.say&&NET.say[p.u];const sv=say&&Date.now()-say.at<6000?say.m:'';if(q._t!==sv){q._t=sv;q.textContent=sv;q.style.display=sv?'':'none'}
+    v.set(gp.x,gp.y+5.7,gp.z).project(T3.cam);
+    const dd=Math.hypot(gp.x-ST.x,gp.z-ST.y);
+    if(v.z>1||Math.abs(v.x)>1.2||Math.abs(v.y)>1.2||dd>70){g.el.style.display='none';continue}
+    g.el.style.display='';const X=Math.round((v.x*.5+.5)*T3.W),Y=Math.round((-v.y*.5+.5)*T3.H);g.el.style.transform=`translate(${X}px,${Y}px) translate(-50%,-100%)`;
+  }
+  for(const u in GH)if(!want.has(u))ghostDrop(u);
+}
+function peerMenu(u){
+  const p=NET.peers[u];if(!p)return;
+  modal(`<div class="mbox"><div style="font-size:48px">🧑‍🔧</div><h3>${esc(p.n)}</h3><p>${p.d?'En plein duel.':'Un·e camarade de promo.'}</p><div class="acts"><button class="btn" data-x>Fermer</button><button class="btn pri" id="nmD" ${p.d||inDuel()||NET.out?'disabled':''}>⚔️ Défier</button></div></div>`);
+  const b=$('#nmD');if(b)b.onclick=()=>{closeModal();challenge(u)};
+}
+
+/* ---------------- défis ---------------- */
+function challenge(u){
+  const p=NET.peers[u];if(!p||u===NET.uid)return;if(inDuel()){toast('Tu es déjà en duel');return}if(NET.out){toast('Un défi est déjà en attente');return}
+  const id=DB.push(R+'/d',{h:NET.uid,hn:NET.name,t:DB.now()});
+  DB.set(R+'/inv/'+u+'/'+NET.uid,{n:NET.name,d:id,t:DB.now()});
+  const rmDis=DB.onDis(R+'/inv/'+u+'/'+NET.uid,null);
+  const out=NET.out={id,u};toast(`Défi envoyé à ${p.n}…`,3000);renderList();
+  const end=(msg)=>{if(NET.out!==out)return;NET.out=null;off();rmDis();clearTimeout(to);DB.set(R+'/inv/'+u+'/'+NET.uid,null);if(msg){toast(msg,3000);DB.set(R+'/d/'+id,null)}renderList()};
+  const off=DB.on(R+'/d/'+id,v=>{if(!v||NET.out!==out)return;if(v.no){end(`${p.n} a refusé le duel`);return}if(v.g&&v.g.u===u){end();startHost(id,v.g)}});
+  const to=setTimeout(()=>end(`${p.n} n’a pas répondu`),30000);
+}
+function onInvites(v){
+  if(!v)return;const now=DB.now();
+  for(const [from,inv] of Object.entries(v)){
+    const key=from+'|'+inv.d;if(NET.seenInv.has(key))continue;NET.seenInv.add(key);
+    const drop=()=>DB.set(R+'/inv/'+NET.uid+'/'+from,null);
+    if(now-(inv.t||0)>30000){drop();continue}
+    const busy=inDuel()||document.querySelector('#game.on')||document.querySelector('#modal.on')&&$('#modal').dataset.lock||document.body.classList.contains('cine');
+    if(busy){DB.update(R+'/d/'+inv.d,{no:1});drop();continue}
+    sfx&&sfx('card',.6);
+    modal(`<div class="mbox"><div style="font-size:52px">⚔️</div><h3>Défi !</h3><p><b style="color:var(--ink)">${esc(inv.n)}</b> te défie en duel de cartes.<br>Victoire +${WIN_T} 🎟 · défaite +${LOSE_T} 🎟</p><div class="acts"><button class="btn" id="niNo">Refuser</button><button class="btn pri" id="niYes">Accepter</button></div></div>`);$('#modal').dataset.lock=1;
+    const auto=setTimeout(()=>{if($('#niNo')){closeModal();DB.update(R+'/d/'+inv.d,{no:1});drop()}},Math.max(1000,30000-(now-(inv.t||now))));
+    $('#niNo').onclick=()=>{clearTimeout(auto);closeModal();DB.update(R+'/d/'+inv.d,{no:1});drop()};
+    $('#niYes').onclick=()=>{clearTimeout(auto);closeModal();drop();
+      if(inDuel()){toast('Tu es déjà en duel');return}
+      if(S.deck.length!==DECK){S.deck=completeDeck(S.deck);save();toast('Deck complété automatiquement')}
+      DB.update(R+'/d/'+inv.d,{g:{u:NET.uid,n:NET.name,deck:JSON.stringify(S.deck)}});startGuest(inv.d,from,inv.n)};
+  }
+}
+
+/* ---------------- duel : commun ---------------- */
+const PATH=id=>R+'/d/'+id;
+const flipRef=(s)=>{if(!s)return s;const a=s.split(':');a[1]=String(1-(+a[1]));return a.join(':')};
+const refStr=r=>r.hero?'h:'+r.pi:'u:'+r.pi+':'+r.u.uid;
+const retOf=()=>(typeof PH!=='undefined'&&PH.open)||document.querySelector('#story.on')?'story':'menu';
+function duelBase(id,role,peer,pn){
+  const N={role,id,peer,pn,seq:0,q:Promise.resolve(),offs:[],done:new Set()};
+  N.offs.push(DB.onDis(PATH(id)+'/ff',NET.uid));
+  N.offs.push(DB.on(PATH(id)+'/ff',v=>{if(v&&v!==NET.uid&&G&&G.net===N&&!G.netDone){G.over=true;netEndGame(true,'ffo')}}));
+  return N;
+}
+function netEndGame(win,why){
+  const g=G;if(!g||!g.net||g.netDone)return;g.netDone=true;g.over=true;const N=g.net;
+  if(N.role==='host'){if(why==='quit')g.netRes=[0,1];else if(why==='ffo')g.netRes=[1,0];else g.netRes=[P(0).hp>0&&P(1).hp<=0?1:0,P(1).hp>0&&P(0).hp<=0?1:0];hostPublish()}
+  if(why==='quit')DB.set(PATH(N.id)+'/ff',NET.uid);
+  N.offs.forEach(f=>{try{f()}catch(e){}});
+  if(N.role==='host')setTimeout(()=>DB.set(PATH(N.id),null),60000);
+  const rew=win?WIN_T:LOSE_T;S.t+=rew;win?S.w++:S.l++;save();if(win){confetti(140);setTimeout(()=>confetti(80),700)}
+  const why2=why==='ffo'?`${esc(N.pn)} a abandonné le duel.`:why==='quit'?'Tu as abandonné le duel.':win?`Tu as battu ${esc(N.pn)} !`:`Défaite contre ${esc(N.pn)}. Revanche ?`;
+  modal(`<div class="mbox"><div style="font-size:52px">${win?'🏆':'📉'}</div><h3>${win?'Victoire en ligne !':'Défaite…'}</h3><p>${why2}<br><b style="color:var(--ink)">+${rew} 🎟 tickets RU</b></p><div class="acts"><button class="btn pri" id="neBack">Retour</button></div></div>`);$('#modal').dataset.lock=1;
+  $('#neBack').onclick=()=>{closeModal();if(G===g){G=null;go(g.ret||'menu')}};
+  setTimeout(()=>{lastPres='';presenceTick()},50);
+}
+
+/* ---------------- duel : hôte (fait tourner le moteur) ---------------- */
+function startHost(id,gst){
+  if(inDuel())return;
+  if(S.deck.length!==DECK){S.deck=completeDeck(S.deck);save()}
+  let deck=[];try{deck=JSON.parse(gst.deck||'[]').filter(i=>CARDS[i])}catch(e){}
+  const commons=COLL.filter(i=>CARDS[i].r==='C');deck=deck.slice(0,DECK);while(deck.length<DECK)deck.push(rnd(commons));
+  closeModal();
+  G={p:[mkPlayer(NET.name,'🧑‍🔧',S.deck,false),mkPlayer(gst.n,'🧑‍🎓',deck,false)],cur:0,over:false,opp:{n:gst.n,av:'🧑‍🎓',rew:WIN_T,net:1},sel:null,pend:null,busy:false,log:''};
+  G.p[1].remote=true;
+  try{G.rule=ruleToday();const RU=G.rule;G.p.forEach(p=>{if(RU.mana)p.maxMana+=RU.mana;if(RU.hp){p.hp=p.max=RU.hp}})}catch(e){G.rule={}}
+  const RU=G.rule||{};G.buffs={};
+  for(let i=0;i<3+(RU.draw||0);i++)draw(0,true);for(let i=0;i<4+(RU.draw||0);i++)draw(1,true);
+  G.ret=retOf();G.hist=[];
+  const N=G.net=duelBase(id,'host',gst.u,gst.n);
+  N.offs.push(DB.on(PATH(id)+'/a',v=>{if(!v)return;Object.keys(v).sort().forEach(k=>{if(N.done.has(k))return;N.done.add(k);N.q=N.q.then(()=>hostAct(N,v[k])).catch(e=>console.error(e))})}));
+  log(`⚔️ Duel en ligne : ${NET.name} contre ${gst.n}`+(RU.n&&(RU.m||RU.mana||RU.draw||RU.hp)?` · 📜 ${RU.n}`:''));
+  NET.pfx=[];NET.pev=[];go('game');startTurn(0);lastPres='';presenceTick();
+}
+function hostPublish(){
+  if(!G||!G.net||G.net.role!=='host')return;clearTimeout(NET.pubT);NET.pubT=0;
+  const pl=(p,i)=>{const o={...p};o.deckN=p.deck.length;o.handN=p.hand.length;o.hand=i===1?p.hand:null;delete o.deck;return o};
+  const sn={seq:++G.net.seq,cur:G.cur,turn:G.turn||1,over:!!G.over&&!!G.netRes,res:G.netRes||null,log:G.log,hist:(G.hist||[]).slice(-20),p:[pl(P(0),0),pl(P(1),1)],fx:NET.pfx,ev:NET.pev,busy:!!(G.anim)};
+  NET.pfx=[];NET.pev=[];DB.set(PATH(G.net.id)+'/s',JSON.stringify(sn));
+}
+const schedPub=()=>{if(!NET.pubT)NET.pubT=setTimeout(hostPublish,40)};
+async function hostAct(N,a){
+  const g=G;if(!g||g.net!==N||g.over)return;
+  let n=0;while(g.anim&&n++<100)await sleep(50);
+  if(G!==g||g.over||g.cur!==1){schedPub();return}
+  const p=P(1);
+  if(a.k==='play'){const id=p.hand[a.i];const d=id&&CARDS[id];
+    if(!d||d.c>p.mana||(d.t==='u'&&p.board.length>=BOARD_MAX)){schedPub();return}
+    let tg=null;if(d.tg){tg=a.t?resolveRef(a.t):null;const ok=tg&&validTargets(1,d).some(r=>r.hero?(tg.hero&&r.pi===tg.pi):(tg.u===r.u));if(!ok){schedPub();return}}
+    await showcase(id,900);if(G!==g||g.over)return;playCard(1,a.i,tg);render()}
+  else if(a.k==='atk'){const un=p.board.find(u=>u.uid===a.u),ref=a.t?resolveRef(a.t):null;
+    const T=tauntsOf(0);if(!un||!ref||ref.pi!==0||!un.ready||un.atk<=0||!alive(un)||(T.length&&!(ref.u&&T.includes(ref.u)))){schedPub();return}
+    await animAttack(1,un,ref)}
+  else if(a.k==='end'){g.busy=true;endTurn()}
+  schedPub();
+}
+
+/* ---------------- duel : invité (affiche l'état reçu) ---------------- */
+function startGuest(id,host,hn){
+  if(inDuel())return;
+  G={p:[mkPlayer(NET.name,'🧑‍🔧',[],false),mkPlayer(hn,'🧑‍🔧',[],false)],cur:1,over:false,opp:{n:hn,av:'🧑‍🔧',rew:WIN_T,net:1},sel:null,pend:null,busy:true,log:'Connexion au duel…',hist:[]};
+  G.ret=retOf();const g=G,N=G.net=duelBase(id,'guest',host,hn);
+  N.offs.push(DB.on(PATH(id)+'/s',v=>{if(!v)return;let sn;try{sn=JSON.parse(v)}catch(e){return}N.q=N.q.then(()=>guestProcess(g,sn)).catch(e=>console.error(e))}));
+  go('game');render();lastPres='';presenceTick();
+  setTimeout(()=>{if(G===g&&!g.netDone&&!N.seq){g.netDone=true;N.offs.forEach(f=>{try{f()}catch(e){}});G=null;go(g.ret);toast('Le duel n’a pas pu démarrer',3000)}},20000);
+}
+const mapRef=s=>{const a=s.split(':');return a[0]==='h'?{hero:true,pi:1-(+a[1])}:{uid:+a[2],pi:1-(+a[1])}};
+async function lunge(uid,t){
+  const a=uEl(uid),e=t.hero?$('#h'+t.pi):uEl(t.uid);if(!a||!e)return;
+  const ra=a.getBoundingClientRect(),rt=e.getBoundingClientRect(),dx=(rt.left+rt.width/2)-(ra.left+ra.width/2),dy=(rt.top+rt.height/2)-(ra.top+ra.height/2);
+  a.style.zIndex=20;sfx&&sfx('punch',.55);
+  a.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${-dx*.08}px,${-dy*.08}px) scale(1.08)`,offset:.3},{transform:`translate(${dx*.82}px,${dy*.82}px) scale(1.15)`,offset:.75},{transform:`translate(${dx*.7}px,${dy*.7}px) scale(1.1)`}],{duration:330,easing:'cubic-bezier(.6,0,.4,1)',fill:'forwards'});
+  await sleep(300);burst(rt.left+rt.width/2,rt.top+rt.height/2,PCOL.red,14,60,7,500);
+}
+async function guestProcess(g,sn){
+  if(G!==g||g.netDone||sn.seq<=g.net.seq)return;g.net.seq=sn.seq;
+  const ev=sn.ev||[];
+  for(const e of ev)if(e.sc){await showcase(e.sc,1000);if(G!==g||g.netDone)return}
+  const mk=(q,mine)=>{const o={...q};o.deck=new Array(q.deckN||0).fill(0);o.hand=mine?(q.hand||[]):new Array(q.handN||0).fill(0);o.board=q.board||[];delete o.deckN;delete o.handN;return o};
+  const prevCur=g.cur;
+  g.p=[mk(sn.p[1],true),mk(sn.p[0],false)];g.cur=1-sn.cur;g.turn=sn.turn;g.log=sn.log;
+  g.hist=(sn.hist||[]).map(h=>({...h,pi:1-h.pi}));
+  g.fx=(sn.fx||[]).map(f=>({...f,key:f.key&&f.key[0]==='h'?'h'+(1-(+f.key.slice(1))):f.key}));
+  g.busy=g.cur!==0||!!sn.busy;
+  if(g.sel){const u=g.p[0].board.find(x=>x.uid===g.sel.uid);g.sel=u&&u.ready&&!g.busy?u:null}
+  if(g.pend&&(g.busy||g.pend.idx>=g.p[0].hand.length))g.pend=null;
+  render();
+  if(prevCur!==g.cur&&!sn.over&&sn.seq>1)flash(g.cur===0?'À toi !':'Tour adverse');
+  for(const e of ev)if(e.atk){await lunge(e.atk,mapRef(e.t))}
+  if(sn.over&&sn.res){await sleep(700);if(G===g&&!g.netDone)netEndGame(sn.res[1]===1,'end')}
+}
+function guestSend(a){if(!G||!G.net)return;DB.push(PATH(G.net.id)+'/a',{...a,ts:DB.now()})}
+
+/* ---------------- branchements sur le moteur existant ---------------- */
+const _render=render;render=function(){
+  const host=G&&G.net&&G.net.role==='host';if(host)NET.pfx.push(...(G.fx||[]));
+  const r=_render.apply(this,arguments);if(host)schedPub();return r};
+const _play=playCard;playCard=function(pi,idx,target){
+  if(G&&G.net&&G.net.role==='guest'){if(G.cur!==0||G.busy||G.over)return false;guestSend({k:'play',i:idx,t:target?flipRef(refStr(target)):null});G.busy=true;return true}
+  const host=G&&G.net&&G.net.role==='host'&&pi===0,id=host?P(0).hand[idx]:null;
+  const ok=_play.apply(this,arguments);if(host&&ok)NET.pev.push({sc:id});return ok};
+const _anim=animAttack;animAttack=async function(pi,un,ref){
+  if(G&&G.net&&G.net.role==='guest'){if(G.cur!==0||G.busy||G.over)return;G.busy=true;guestSend({k:'atk',u:un.uid,t:flipRef(refStr(ref))});render();return}
+  if(G&&G.net&&G.net.role==='host'){NET.pev.push({atk:un.uid,t:refStr(ref)});hostPublish()}
+  return _anim.apply(this,arguments)};
+const _end=endTurn;endTurn=function(){
+  if(G&&G.net&&G.net.role==='guest'){if(G.cur!==0||G.over)return;G.busy=true;guestSend({k:'end'});render();return}
+  return _end.apply(this,arguments)};
+const _start=startTurn;startTurn=function(pi){
+  if(G&&G.net){if(G.net.role==='guest')return;G.busy=false}
+  return _start.apply(this,arguments)};
+const _eg=endGame;endGame=function(win){
+  if(G&&G.net){if(G.netDone)return;const quit=G.net.role==='guest'||(P(0).hp>0&&P(1).hp>0);return netEndGame(win,quit?'quit':'end')}
+  return _eg.apply(this,arguments)};
+const _go=go;go=function(id){
+  if(G&&G.net&&!G.netDone&&id!=='game'){G.over=true;netEndGame(false,'quit')}
+  return _go.apply(this,arguments)};
+if(typeof tick3D==='function'){const _t3=tick3D;tick3D=function(t){_t3.apply(this,arguments);try{netTick3D()}catch(e){console.warn('[net]',e)}}}
+
+/* ---------------- démarrage ---------------- */
+async function boot(){
+  await gateUI();
+  NET.name=(LS.get('tol_pseudo')||'Joueur').slice(0,16);
+  buildUI();renderList();
+  try{DB=MODE==='local'?dbLocal():await dbFb();NET.uid=await DB.uid()}
+  catch(e){console.error(e);toast('Mode en ligne indisponible (connexion au serveur impossible)',4000);$('#netN').textContent='0';return}
+  DB.onDis(R+'/p/'+NET.uid,null);
+  NET.ready=true;presenceTick();setInterval(presenceTick,200);
+  DB.on(R+'/p',v=>{NET.peers=v||{};renderList()});
+  DB.on(R+'/look',v=>{NET.looks=v||{}});
+  let first=true;
+  DB.on(R+'/chat',v=>{const L=Object.entries(v||{}).map(([k,m])=>({k,...m})).sort((a,b)=>a.t-b.t).slice(-50);
+    NET.say=NET.say||{};if(!first)L.filter(m=>m.t>(NET.lastMsgT||0)&&m.u!==NET.uid).forEach(m=>{NET.say[m.u]={m:m.m,at:Date.now()}});
+    NET.lastMsgT=L.length?L[L.length-1].t:0;first=false;NET.msgs=L;if(NET.chatOpen){markSeen();renderChat()}updUnread()},50);
+  DB.on(R+'/inv/'+NET.uid,onInvites);
+  addEventListener('pagehide',()=>{try{DB.set(R+'/p/'+NET.uid,null)}catch(e){}});
+  if(MODE==='local')toast('Mode test local : ouvre le jeu dans un 2e onglet avec ?local=1',4000);
+}
+boot();
+})();
+
 </script>
 </body>
 </html>
