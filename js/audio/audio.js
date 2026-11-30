@@ -156,7 +156,7 @@ setInterval(()=>{try{schedule()}catch(e){}},60);
 /* ---------- choix de l'ambiance selon l'écran ---------- */
 function pickTheme(){
   const on=id=>!!document.querySelector('#'+id+'.on');
-  if(on('game')&&typeof G!=='undefined'&&G){const o=G.opp||{};return o.story==='cheffe'||o.k===2||(o.story||'').startsWith('tour')?'boss':'duel'}
+  if(on('game')&&typeof G!=='undefined'&&G){const o=G.opp||{};return o.boss||o.story==='cheffe'||o.k===2||(o.story||'').startsWith('tour')?'boss':'duel'}
   if(on('story')&&typeof ST!=='undefined'&&ST){if((typeof T3!=='undefined'&&T3&&T3.fight)||ST.map==='mrc')return 'fight';
     const out=typeof T3!=='undefined'&&T3&&T3.active?T3.out:['campus','bourg','guinguette','bouffay','bkext'].includes(ST.map);
     if(out)return (typeof T3!=='undefined'&&T3&&T3.tod==='night')?'night':'campus';return 'indoor'}
