@@ -35,6 +35,13 @@ Toutes les touches (clavier et boutons de souris) se changent dans le menu, rubr
 
 Chaque étudiant a un atout : Léa enjambe plus vite, Hugo usine plus vite, Inès a des tests de cote plus faciles et Mathis soigne plus vite.
 
+## Les personnages
+
+- **Les étudiants** sont de petits robots-pantins à visage-écran. Leurs yeux suivent la direction du mouvement, se tournent vers l'Opérateur quand il approche, se dilatent de peur et clignent. Le corps réagit à l'inertie : tête qui oscille, inclinaison dans les virages, petit tassement à chaque pas et à la réception d'un saut. Les diodes de la poitrine indiquent la santé (vert, orange, rouge).
+- **L'Opérateur** est un géant mécanique détraqué de près de 3 m : membres trop longs, cage thoracique en barres d'acier, tête de commande numérique à l'écran fêlé où brille un œil rouge unique qui fixe sa proie. Ses mouvements se figent et repartent par à-coups.
+- **Sauts** : élan, vol (plongeon si l'on court, passage prudent sinon), réception amortie et poussière.
+- **Panneaux d'outils** : élan puis poussée bras tendus, chute avec rebond, poussière, outils qui tremblent, écran qui tremble selon la distance. L'Opérateur pris dessous est étourdi, avec des arcs électriques autour de la tête.
+
 ## Technique
 
 - Three.js r128 (fourni dans `lib/`, licence MIT), post-traitement (bloom, vignette, grain, aberration chromatique) et ombres dynamiques.
@@ -47,7 +54,8 @@ Chaque étudiant a un atout : Léa enjambe plus vite, Hugo usine plus vite, Inè
 | Fichier | Rôle |
 |---|---|
 | `js/map.js` | Atelier, collisions, navigation |
-| `js/characters.js` | Modèles et animations procédurales |
+| `js/characters.js` | Animation de base, ancien modèle de l'Opérateur |
+| `js/bots.js` | Robots-étudiants, Opérateur détraqué, animation à ressorts (inertie, regard, squash & stretch) |
 | `js/game.js` | Règles, contrôles, caméra |
 | `js/ai.js` | IA |
 | `js/audio.js` | Sons |

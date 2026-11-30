@@ -132,6 +132,14 @@
         this.norm.emit(x, y + (Math.random() - 0.5) * 0.3, z, vx, Math.random() * 3.5, vz, dark, 0, 0, 0.05 + Math.random() * 0.1, 0.7 + Math.random() * 0.6, 9.8, 0, 0.3);
       }
     }
+    /* nuage de poussière au ras du sol */
+    dust(x, z, n, spread) {
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, s = (0.4 + Math.random()) * (spread || 1);
+        this.norm.emit(x + (Math.random() - 0.5) * 0.3, 0.08 + Math.random() * 0.15, z + (Math.random() - 0.5) * 0.3,
+          Math.cos(a) * s, 0.25 + Math.random() * 0.35, Math.sin(a) * s, 0.42, 0.39, 0.34, 0.16 + Math.random() * 0.12, 1.2 + Math.random() * 0.8, -0.05, 0.55, 2.2);
+      }
+    }
     /* goutte unique qui tombe */
     drip(x, y, z) {
       this.norm.emit(x + (Math.random() - 0.5) * 0.05, y, z + (Math.random() - 0.5) * 0.05, 0, -0.3, 0, 0.3, 0, 0, 0.035, 1.6, 9.8, 0, 0);

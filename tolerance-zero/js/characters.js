@@ -518,14 +518,14 @@
     const st = p.state || 'idle';
     const spd = p.speed || 0;
     const K = rig.kind === 'killer';
-    const legLen = K ? 1.0 : 0.86;
+    const legLen = rig.legLen || (K ? 1.0 : 0.86);
     rig.phase += dt * spd * (K ? 2.6 : 3.4) / legLen;
     const ph = rig.phase;
     const moving = spd > 0.2;
     const amp = TZ.clamp(spd / (K ? 4.6 : 4), 0, 1.15) * (p.crouch ? 0.6 : 1);
 
     // défaut
-    let bodyRX = 0, bodyY = 0, hipsY = K ? 1.26 : 0.95, torsoRX = K ? 0.52 : 0.05, torsoRZ = 0;
+    let bodyRX = 0, bodyY = 0, hipsY = rig.baseHips || (K ? 1.26 : 0.95), torsoRX = K ? 0.52 : 0.05, torsoRZ = 0;
     let legA = [0, 0], kneeA = [0, 0];
     let shX = [0, 0], shZ = [K ? 0.12 : 0.1, K ? -0.12 : -0.1], elX = [-0.15, -0.15];
     let headX = 0, headY = 0, headZ = 0;

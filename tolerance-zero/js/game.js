@@ -334,8 +334,8 @@
       k.rig.root.rotation.y = k.yaw + Math.sin(this.menuT * 0.3) * 0.2;
       TZ.animateRig(k.rig, dt, { state: 'idle', speed: 0, t: this.time, drillRate: 6 });
       const a = Math.sin(this.menuT * 0.05) * 0.7 + 0.5;
-      this.camera.position.set(k.x + Math.sin(a) * 4.0, 1.5 + Math.sin(this.menuT * 0.2) * 0.15, k.z + Math.cos(a) * 4.0);
-      this.camera.lookAt(k.x - Math.cos(a) * 1.4, 1.75, k.z + Math.sin(a) * 1.4);
+      this.camera.position.set(k.x + Math.sin(a) * 4.6, 1.6 + Math.sin(this.menuT * 0.2) * 0.15, k.z + Math.cos(a) * 4.6);
+      this.camera.lookAt(k.x - Math.cos(a) * 1.6, 2.0, k.z + Math.sin(a) * 1.6);
       k.redLight.position.set(k.x, 2.2, k.z);
       k.eyeLight.position.set(k.x + Math.sin(k.yaw) * 0.75, 2.2, k.z + Math.cos(k.yaw) * 0.75);
       k.redLight.target.position.set(k.x + Math.sin(k.yaw) * 5, 0, k.z + Math.cos(k.yaw) * 5);
@@ -501,10 +501,15 @@
     dropPallet(s, p) {
       p.state = 'falling';
       p.anim = 0;
+      p.delay = 0.11; // le temps de l'élan avant que le panneau ne bascule
+      p.w = 0;
+      p.a = p.board.rotation.z;
+      p.impacts = 0;
       s.state = 'act';
-      s.act = { type: 'drop', t: 0, dur: 0.35, target: p };
+      s.act = { type: 'drop', t: 0, dur: 0.4, target: p };
+      s.yaw = p.axis === 'z' ? (Math.cos(s.yaw) >= 0 ? 0 : Math.PI) : (Math.sin(s.yaw) >= 0 ? Math.PI / 2 : -Math.PI / 2);
       s.score.audace += 100;
-      A().play('palletDrop', p.x, p.z);
+      A().play('vault', p.x, p.z, { loud: true });
       this.noise(p.x, p.z, 1.2, s);
       // étourdissement du tueur
       const k = this.killer, c = p.col;
@@ -520,6 +525,20 @@
           else e.x = e === s ? (Math.sin(s.yaw) > 0 ? c.maxX + 0.35 : c.minX - 0.35) : (e.x < p.x ? c.minX - 0.45 : c.maxX + 0.45);
         }
       }
+    }
+
+    /* impact du panneau : bruit, poussière, outils qui volent, écran qui tremble */
+    palletImpact(p) {
+      A().play('palletDrop', p.x, p.z);
+      const c = p.col;
+      const along = p.axis === 'z' ? [1, 0] : [0, 1];
+      for (let i = 0; i < 5; i++) {
+        const u = (i / 4 - 0.5) * 1.8;
+        this.fx.dust(p.x + along[0] * u, p.z + along[1] * u, 6, 0.9);
+      }
+      this.fx.sparks(p.x, 0.5, p.z, 12, false);
+      const d = TZ.dist(this.camera.position.x, this.camera.position.z, p.x, p.z);
+      this.shake = Math.max(this.shake, TZ.clamp(0.45 * (1 - d / 14), 0, 0.45));
     }
 
     /* l'Opérateur pris sous le panneau pendant sa chute ? */
@@ -698,8 +717,11 @@
       if (k.state === 'act' && k.act.type === 'search') k.act.target.target = 0;
       k.state = 'stun';
       k.stunT = t;
+      k.stunMax = t;
       k.act = null;
       A().play('stun', k.x, k.z);
+      A().play('growl', k.x, k.z);
+      if (k.isPlayer) { this.hud.bigText('ÉTOURDI', 1200); this.flash = Math.max(this.flash, 0.6); }
       if (k.carrying) this.dropCarried(true);
       if (k.isPlayer) this.shake = 0.5;
     }
@@ -759,9 +781,21 @@
         const v = s.vault;
         v.t += dt / v.dur;
         const t = Math.min(1, v.t);
-        s.x = TZ.lerp(v.from[0], v.to[0], t);
-        s.z = TZ.lerp(v.from[1], v.to[1], t);
-        s.vy = Math.sin(t * Math.PI) * 0.55;
+        // élan (on s'approche et on se ramasse) → vol en arc → réception amortie
+        let k;
+        if (t < 0.2) k = (t / 0.2) * 0.1;
+        else if (t < 0.8) k = 0.1 + TZ.smooth((t - 0.2) / 0.6) * 0.82;
+        else k = 0.92 + ((t - 0.8) / 0.2) * 0.08;
+        s.x = TZ.lerp(v.from[0], v.to[0], k);
+        s.z = TZ.lerp(v.from[1], v.to[1], k);
+        s.vy = t > 0.2 && t < 0.8 ? Math.sin(((t - 0.2) / 0.6) * Math.PI) * (v.fast ? 0.42 : 0.62) : 0;
+        if (!v.landed && t >= 0.8) {
+          v.landed = true;
+          s.rig.impulse = v.fast ? 4.5 : 3;
+          this.fx.dust(s.x, s.z, v.fast ? 14 : 8, 0.5);
+          A().play('step', s.x, s.z, { gain: 0.45 });
+          if (s.isPlayer && v.fast) this.shake = Math.max(this.shake, 0.12);
+        }
         if (v.t >= 1) { s.state = 'normal'; s.vault = null; s.vy = 0; }
         s.curSpeed = 2;
         return;
@@ -1329,11 +1363,23 @@
       const W = this.world;
       for (const p of W.pallets) {
         if (p.state === 'falling') {
-          p.anim += dt / 0.35;
-          const t = Math.min(1, p.anim);
+          if (p.delay > 0) { p.delay -= dt; p.board.rotation.z = 0.06 - Math.sin((1 - p.delay / 0.11) * Math.PI) * 0.03; continue; }
           this.palletStun(p);
-          p.board.rotation.z = TZ.lerp(0.06, 1.13, t * t);
-          if (t >= 1) { p.state = 'down'; this.fx.smoke(p.x, 0.3, p.z, 6); this.shake = Math.max(this.shake, this.mode === 'survivor' && TZ.dist(p.x, p.z, this.player.x, this.player.z) < 6 ? 0.2 : 0); }
+          // chute : couple de gravité, rebond amorti sur le mur d'en face
+          p.w += (16 * Math.sin(Math.max(0.2, p.a)) + 4) * dt;
+          p.a += p.w * dt;
+          const REST = 1.13;
+          if (p.a >= REST) {
+            p.a = REST;
+            if (p.w > 1.2) {
+              if (p.impacts === 0) this.palletImpact(p);
+              p.impacts++;
+              p.w = -p.w * 0.28;
+            } else { p.w = 0; p.state = 'down'; }
+          }
+          p.board.rotation.z = p.a;
+          // petit tremblement de la planche à l'impact
+          p.board.position.y = p.impacts && p.state === 'falling' ? (Math.random() - 0.5) * 0.01 : 0;
         }
       }
       for (const l of W.lockers) {
@@ -1387,10 +1433,10 @@
         const k = this.killer;
         const fx = Math.sin(k.yaw), fz = Math.cos(k.yaw);
         const rx = -Math.cos(k.yaw), rz = Math.sin(k.yaw);
-        const sx = k.x + rx * -0.25, sz = k.z + rz * -0.25;
+        const shp = k.rig.arms[0].sh.getWorldPosition(this._shp || (this._shp = new THREE.Vector3()));
         r.root.rotation.order = 'YXZ';
         r.root.rotation.set(Math.PI / 2, k.yaw + Math.PI, 0);
-        r.root.position.set(sx + fx * 0.95, 2.0 + Math.sin(this.time * 9) * 0.03, sz + fz * 0.95);
+        r.root.position.set(shp.x + fx * 0.45 + rx * 0.05, shp.y + 0.12 + Math.sin(this.time * 9) * 0.03, shp.z + fz * 0.45 + rz * 0.05);
         s.x = k.x; s.z = k.z;
         TZ.animateRig(r, dt, { state: 'carried', t: this.time, wiggle: s.isPlayer ? s.wiggle > 0 : true });
         return;
@@ -1401,11 +1447,33 @@
       r.root.rotation.y = s.yaw;
       let st = 'move';
       if (s.state === 'act') {
-        st = s.act.type === 'heal' ? 'heal' : s.act.type === 'drop' ? 'move' : 'work';
+        st = s.act.type === 'heal' ? 'heal' : s.act.type === 'drop' ? 'push' : 'work';
       } else if (s.state === 'down') st = 'down';
       else if (s.state === 'clamped') st = 'clamped';
       else if (s.state === 'vault') st = 'vault';
-      TZ.animateRig(r, dt, { state: st, speed: s.state === 'down' ? s.curSpeed * 2 : s.curSpeed, crouch: s.crouch && s.state === 'normal', injured: s.health === 1, t: this.time + s.idx });
+      // inertie : accélération locale et vitesse de rotation
+      const idt = 1 / Math.max(dt, 1e-3);
+      const vx = s.state === 'vault' ? 0 : s.vx || 0, vz = s.state === 'vault' ? 0 : s.vz || 0;
+      const ax = (vx - (s.pvx || 0)) * idt, az = (vz - (s.pvz || 0)) * idt;
+      s.pvx = vx; s.pvz = vz;
+      const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
+      s.accF = TZ.damp(s.accF || 0, ax * fx + az * fz, 12, dt);
+      s.accR = TZ.damp(s.accR || 0, ax * fz - az * fx, 12, dt);
+      s.turnRate = TZ.damp(s.turnRate || 0, TZ.angDiff(s.pyaw == null ? s.yaw : s.pyaw, s.yaw) * idt, 10, dt);
+      s.pyaw = s.yaw;
+      // regard : le danger proche attire les yeux, sinon la direction du mouvement
+      const k = this.killer;
+      const dK = TZ.dist(s.x, s.z, k.x, k.z);
+      let fear = TZ.clamp(1 - dK / 14, 0, 1);
+      if (fear > 0 && !this.world.los(s.x, s.z, k.x, k.z)) fear *= 0.45;
+      if (s.state === 'clamped' || s.state === 'carried') fear = 1;
+      const look = fear > 0.12 ? Math.atan2(k.x - s.x, k.z - s.z) : Math.hypot(vx, vz) > 0.5 ? Math.atan2(vx, vz) : s.yaw;
+      TZ.animateRig(r, dt, {
+        state: st, speed: s.state === 'down' ? s.curSpeed * 2 : s.curSpeed, crouch: s.crouch && s.state === 'normal', injured: s.health === 1, t: this.time + s.idx,
+        accF: s.accF, accR: s.accR, turn: s.turnRate, yaw: s.yaw, look, fear,
+        pushT: s.state === 'act' && s.act.type === 'drop' ? s.act.t / s.act.dur : 0,
+        vaultT: s.vault ? Math.min(1, s.vault.t) : 0, vaultFast: s.vault ? s.vault.fast : false
+      });
       // auras
       let aura = null;
       if (this.mode === 'survivor' && !s.isPlayer && s.alive) {
@@ -1428,11 +1496,21 @@
       else if (k.state === 'act') st = k.act.type === 'kick' ? 'kick' : k.act.type === 'break' ? 'attack' : 'move';
       if (k.carrying && st === 'move') st = 'carry';
       const drillRate = k.state === 'charge' ? 20 + k.chargeT * 60 : k.state === 'dash' ? 80 : k.state === 'attack' ? 50 : 3;
-      TZ.animateRig(r, dt, { state: st, speed: k.curSpeed, t: this.time, attackT: Math.min(1, k.atkT / 0.6), drillRate });
+      // l'œil unique fixe l'étudiant le plus proche
+      let prey = null, pd = 18;
+      for (const s of this.survivors) { if (!s.alive || s.state === 'hidden' || s.state === 'carried') continue; const d = TZ.dist(s.x, s.z, k.x, k.z); if (d < pd) { pd = d; prey = s; } }
+      TZ.animateRig(r, dt, { state: st, speed: k.curSpeed, t: this.time, attackT: Math.min(1, k.atkT / 0.6), drillRate, yaw: k.yaw, look: prey ? Math.atan2(prey.x - k.x, prey.z - k.z) : null });
+      // étourdi : arcs électriques autour de la tête
+      if (k.state === 'stun' && Math.random() < dt * 25) {
+        const hp = r.head.getWorldPosition(this._hp || (this._hp = new THREE.Vector3()));
+        const a = Math.random() * Math.PI * 2;
+        this.fx.sparks(hp.x + Math.cos(a) * 0.3, hp.y + 0.1, hp.z + Math.sin(a) * 0.3, 2, true);
+        if (Math.random() < 0.3) this.fx.flash(hp.x, hp.y, hp.z, 0.6, 0.8, 1, 0.8);
+      }
       // lumière rouge (visière)
       const fx = Math.sin(k.yaw), fz = Math.cos(k.yaw);
       k.eyeLight.position.set(k.x + fx * 1.1, 2.0, k.z + fz * 1.1);
-      k.redLight.position.set(k.x + fx * 0.3, 2.3, k.z + fz * 0.3);
+      k.redLight.position.set(k.x + fx * 0.6, 2.6, k.z + fz * 0.6);
       k.redLight.target.position.set(k.x + fx * 6, 0, k.z + fz * 6);
       k.redLight.target.updateMatrixWorld();
       if (Math.random() < dt * 3) this.fx.steam(k.x - fx * 0.4, 2.15, k.z - fz * 0.4);
@@ -1465,7 +1543,7 @@
         const k = this.killer;
         const bob = Math.sin(k.rig.phase * 2) * 0.04 * Math.min(1, k.curSpeed / 4);
         const fx = Math.sin(k.yaw), fz = Math.cos(k.yaw);
-        cam.position.set(k.x + fx * 0.25, (k.state === 'stun' ? 1.8 : 2.15) + bob, k.z + fz * 0.25);
+        cam.position.set(k.x + fx * 0.25, (k.state === 'stun' ? 2.1 : 2.55) + bob, k.z + fz * 0.25);
         cam.rotation.order = 'YXZ';
         cam.rotation.set(k.pitch + (Math.random() - 0.5) * sh * 0.1, k.yaw + Math.PI + (Math.random() - 0.5) * sh * 0.1, 0);
         cam.fov = TZ.damp(cam.fov, k.state === 'dash' ? 95 : 78, 6, dt);
@@ -1485,17 +1563,18 @@
         cam.rotation.set(-0.05 + this.camPitch * 0.2, l.ry + Math.PI + TZ.clamp(TZ.angDiff(l.ry, this.camYaw), -0.6, 0.6) * 0.5, 0);
         return;
       }
-      let ty = 1.55;
-      if (t.state === 'down') ty = 0.8;
-      if (t.state === 'carried') ty = 2.2;
-      if (t.crouch) ty = 1.1;
+      let ty = 1.2;
+      if (t.state === 'down') ty = 0.55;
+      if (t.state === 'carried') ty = 2.6;
+      if (t.crouch) ty = 0.85;
+      if (t.state === 'vault') ty = 1.2 + (t.vy || 0) * 0.6;
       const tx = t.x, tz = t.z;
       const yaw = this.camYaw, pitch = this.camPitch;
       const fx = Math.sin(yaw) * Math.cos(pitch), fy = Math.sin(pitch), fz = Math.cos(yaw) * Math.cos(pitch);
       const rx = -Math.cos(yaw), rz = Math.sin(yaw);
-      const shoulder = 0.45;
+      const shoulder = 0.4;
       const ax = tx + rx * shoulder, az = tz + rz * shoulder;
-      let dist = 3.1;
+      let dist = 2.8;
       const fl = Math.hypot(fx, fz) || 1;
       dist = Math.min(dist, this.world.rayFree(ax, az, -fx / fl, -fz / fl, dist));
       const sx = (Math.random() - 0.5) * sh * 0.3, sy = (Math.random() - 0.5) * sh * 0.3;
