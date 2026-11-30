@@ -20,15 +20,21 @@
       this.cross = $('#hud-cross');
       this.slats = $('#hud-slats');
       this.big = $('#hud-big');
+      this.bloodEl = $('#hud-blood');
+      this.splashEl = $('#hud-splash');
+      this.splashA = 0;
       this.lastTeam = '';
     }
     show(on, mode) {
+      const lab = (id, a) => { const el = document.querySelector(id); if (el) el.textContent = TZ.keyLabel(TZ.binds[a]); };
+      lab('#ab-chip b', 'chips'); lab('#ab-g00 span', 'g00');
       this.root.style.display = on ? 'block' : 'none';
       this.root.className = mode || '';
       this.cross.style.display = mode === 'killer' ? 'block' : 'none';
       this.abil.style.display = mode === 'killer' ? 'flex' : 'none';
       this.feed.innerHTML = '';
       this.lastTeam = '';
+      if (this.splashEl) { this.splashA = 0; this.splashEl.style.opacity = 0; this.bloodEl.style.opacity = 0; this._bl = 0; }
     }
     objectives(left, powered, collapse, doorsOpen) {
       let h;
@@ -90,6 +96,33 @@
       set('ab-g00', k.g00, 'G00', k.g00Active);
       set('ab-chip', k.chip, 'Copeaux');
     }
+    /* bords de l'écran ensanglantés (blessure) */
+    blood(level, t) {
+      const v = level > 0 ? level * (0.75 + 0.25 * Math.sin(t * 3)) : 0;
+      if (Math.abs((this._bl || 0) - v) > 0.02) { this.bloodEl.style.opacity = v.toFixed(2); this._bl = v; }
+      if (this.splashA > 0) {
+        this.splashA = Math.max(0, this.splashA - 0.01);
+        this.splashEl.style.opacity = this.splashA.toFixed(3);
+      }
+    }
+    /* giclée de sang sur l'écran */
+    bloodSplash(strength) {
+      if (!strength) return;
+      if (!this.splatURL) this.splatURL = TZ.tex.splat.image.toDataURL();
+      const n = 2 + Math.floor(Math.random() * 3);
+      const imgs = [], pos = [], size = [];
+      for (let i = 0; i < n; i++) {
+        imgs.push(`url(${this.splatURL})`);
+        pos.push(`${Math.random() * 100}% ${Math.random() * 100}%`);
+        const s = 12 + Math.random() * 20;
+        size.push(`${s}vmax ${s}vmax`);
+      }
+      this.splashEl.style.backgroundImage = imgs.join(',');
+      this.splashEl.style.backgroundPosition = pos.join(',');
+      this.splashEl.style.backgroundSize = size.join(',');
+      this.splashA = Math.min(1, strength);
+      this.splashEl.style.opacity = this.splashA;
+    }
     crosshair(on) { this.cross.style.display = on ? 'block' : 'none'; }
     lockerView(on) { this.slats.style.display = on ? 'block' : 'none'; }
     /* le test de cote : comparateur à aiguille */
@@ -135,7 +168,7 @@
       c.fillStyle = '#fff';
       c.font = 'bold 13px sans-serif';
       c.textAlign = 'center';
-      c.fillText('ESPACE', 0, 32);
+      c.fillText(TZ.keyLabel(TZ.binds.action).toUpperCase(), 0, 32);
       c.font = '10px monospace';
       c.fillText('IT ± 0,02', 0, -24);
       c.restore();

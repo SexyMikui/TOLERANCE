@@ -73,7 +73,7 @@
       this.diff = opts.diff == null ? 1 : opts.diff; // 0 facile, 1 normal, 2 cauchemar
       const scene = (this.scene = new THREE.Scene());
       scene.background = new THREE.Color(0x07090c);
-      scene.fog = new THREE.FogExp2(0x090b10, this.mode === 'menu' ? 0.035 : 0.045);
+      scene.fog = new THREE.FogExp2(0x05070a, this.mode === 'menu' ? 0.04 : 0.052);
       this.camera = new THREE.PerspectiveCamera(this.mode === 'killer' ? 78 : 68, window.innerWidth / window.innerHeight, 0.05, 120);
       scene.add(this.camera);
       this.world = new TZ.World(scene, this.quality);
@@ -251,8 +251,19 @@
     mouseBtn(b, down) {
       if (b === 0) { if (down && !this.mouse.lmb) this.mouse.lmbP = true; this.mouse.lmb = down; }
       if (b === 2) this.mouse.rmb = down;
+      const code = 'Mouse' + b;
+      if (down) this.keyDown(code); else this.keyUp(code);
     }
     wasPressed(code) { const v = this.pressed[code]; return !!v; }
+    /* actions configurables */
+    down(a) { return !!this.keys[TZ.binds[a]]; }
+    hit(a) { return !!this.pressed[TZ.binds[a]]; }
+    axes() {
+      const K = this.keys;
+      const fwd = (this.down('up') || K.ArrowUp ? 1 : 0) - (this.down('down') || K.ArrowDown ? 1 : 0);
+      const str = (this.down('right') || K.ArrowRight ? 1 : 0) - (this.down('left') || K.ArrowLeft ? 1 : 0);
+      return [fwd, str];
+    }
 
     /* ---------------- bruit ---------------- */
     noise(x, z, loud, src) {
@@ -340,23 +351,22 @@
       this.camYaw -= this.mouse.dx * 0.0022 * this.sens;
       this.camPitch = TZ.clamp(this.camPitch - this.mouse.dy * 0.0022 * this.sens, -1.1, 0.6);
       if (!p.alive) {
-        if (this.wasPressed('Space')) this.spectate++;
+        if (this.hit('action')) this.spectate++;
         return;
       }
-      const fwd = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0);
-      const str = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0);
+      const [fwd, str] = this.axes();
       const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
       const rx = -Math.cos(this.camYaw), rz = Math.sin(this.camYaw);
       let mx = fx * fwd + rx * str, mz = fz * fwd + rz * str;
       const ml = Math.hypot(mx, mz);
       if (ml > 0) { mx /= ml; mz /= ml; }
-      p.crouch = !!K.KeyC;
-      p.run = !!(K.ShiftLeft || K.ShiftRight) && !p.crouch;
+      p.crouch = this.down('crouch');
+      p.run = this.down('run') && !p.crouch;
 
       if (p.state === 'carried') {
         // se débattre : alterner gauche/droite
-        if (this.wasPressed('KeyA') || this.wasPressed('ArrowLeft')) { if (p.lastWig !== 'L') { p.wiggle += 0.035; p.lastWig = 'L'; } }
-        if (this.wasPressed('KeyD') || this.wasPressed('ArrowRight')) { if (p.lastWig !== 'R') { p.wiggle += 0.035; p.lastWig = 'R'; } }
+        if (this.hit('left') || this.wasPressed('ArrowLeft')) { if (p.lastWig !== 'L') { p.wiggle += 0.035; p.lastWig = 'L'; } }
+        if (this.hit('right') || this.wasPressed('ArrowRight')) { if (p.lastWig !== 'R') { p.wiggle += 0.035; p.lastWig = 'R'; } }
         return;
       }
       if (p.state === 'clamped') {
@@ -364,7 +374,7 @@
         return;
       }
       if (p.state === 'hidden') {
-        if (this.wasPressed('KeyE')) this.exitLocker(p);
+        if (this.hit('interact')) this.exitLocker(p);
         return;
       }
       if (p.state === 'down') {
@@ -379,18 +389,18 @@
         p.moveX = p.moveZ = 0;
         // actions maintenues : relâcher E ou bouger interrompt
         const holdTypes = ['repair', 'heal', 'rescue', 'open'];
-        if (holdTypes.includes(p.act.type) && (!this.keys.KeyE || ml > 0)) this.stopAct(p);
+        if (holdTypes.includes(p.act.type) && (!this.down('interact') || ml > 0)) this.stopAct(p);
         return;
       }
       p.moveX = mx; p.moveZ = mz;
       p.speed = p.crouch ? SPEED.crouch : p.run ? SPEED.run : SPEED.walk;
 
       // espace : panneau / enjamber
-      if (this.wasPressed('Space') && !this.skill) {
+      if (this.hit('action') && !this.skill) {
         if (ctx.pallet) this.dropPallet(p, ctx.pallet);
         else if (ctx.vault) this.startVault(p, ctx.vault);
       }
-      if (this.keys.KeyE && ctx.e) ctx.e.start();
+      if (this.down('interact') && ctx.e) ctx.e.start();
     }
 
     /* que peut faire l'étudiant ici ? */
@@ -404,7 +414,7 @@
         if (TZ.dist(s.x, s.z, p.x, p.z) < 1.25) { ctx.pallet = p; break; }
       }
       // enjambement
-      if (!ctx.pallet) ctx.vault = this.findVault(s, s.isPlayer ? (this.keys.KeyW || this.keys.KeyS || this.keys.KeyA || this.keys.KeyD) : true);
+      if (!ctx.pallet) ctx.vault = this.findVault(s, s.isPlayer ? (this.axes()[0] !== 0 || this.axes()[1] !== 0) : true);
       // porte
       if (this.powered) {
         for (const d of W.doors) {
@@ -573,8 +583,7 @@
       if (k.state === 'stun') sensK = 0;
       k.yaw -= this.mouse.dx * sensK;
       k.pitch = TZ.clamp(k.pitch - this.mouse.dy * 0.0022 * this.sens, -1.2, 1.0);
-      const fwd = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0);
-      const str = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0);
+      const [fwd, str] = this.axes();
       const fx = Math.sin(k.yaw), fz = Math.cos(k.yaw);
       const rx = -Math.cos(k.yaw), rz = Math.sin(k.yaw);
       let mx = fx * fwd + rx * str, mz = fz * fwd + rz * str;
@@ -585,18 +594,18 @@
       if (k.state === 'stun' || k.state === 'act') return;
 
       if (k.state === 'normal') {
-        if (this.mouse.lmbP) this.killerAttack(k);
-        else if (this.mouse.rmb && k.g00CD <= 0 && !k.carrying) { k.state = 'charge'; k.chargeT = 0; k.drillLoop = A().loop('drill'); }
-        else if (this.wasPressed('KeyF') && k.chipCD <= 0 && !k.carrying) this.killerThrow(k);
+        if (this.hit('attack')) this.killerAttack(k);
+        else if (this.down('g00') && k.g00CD <= 0 && !k.carrying) { k.state = 'charge'; k.chargeT = 0; k.drillLoop = A().loop('drill'); }
+        else if (this.hit('chips') && k.chipCD <= 0 && !k.carrying) this.killerThrow(k);
         else {
           const ctx = this.killerContext(k);
           this.killerCtx = ctx;
-          if (ctx && this.wasPressed('KeyE')) ctx.start();
+          if (ctx && this.hit('interact')) ctx.start();
         }
       } else if (k.state === 'charge') {
-        if (!this.mouse.rmb) { this.endCharge(k); }
+        if (!this.down('g00')) { this.endCharge(k); }
       } else if (k.state === 'dash') {
-        if (!this.mouse.rmb && k.dashT > 0.25) this.endDash(k, false);
+        if (!this.down('g00') && k.dashT > 0.25) this.endDash(k, false);
       }
     }
 
@@ -689,8 +698,11 @@
       if (s.state === 'vault') { s.x = s.vault.to[0]; s.z = s.vault.to[1]; s.state = 'normal'; s.vault = null; s.vy = 0; }
       A().play('hit', s.x, s.z);
       A().play('scream', s.x, s.z, { pitch: s.def.pitch });
-      this.fx.blood(s.x, 1.2, s.z, 30);
-      this.fx.decal('blood', s.x, s.z, Math.random() * 6, 0.8, 30);
+      const hx = s.x - k.x, hz = s.z - k.z, hl = Math.hypot(hx, hz) || 1;
+      this.fx.blood(s.x, 1.2, s.z, 90, hx / hl, hz / hl);
+      this.fx.decal('splat', s.x + (hx / hl) * 0.6, s.z + (hz / hl) * 0.6, Math.atan2(-hz, hx), 1.6, 90);
+      for (let i = 0; i < 3; i++) this.fx.decal('blood', s.x + (Math.random() - 0.5) * 1.2, s.z + (Math.random() - 0.5) * 1.2, Math.random() * 6, 0.5, 60);
+      this.hud.bloodSplash(s.isPlayer ? 1 : k.isPlayer && TZ.dist(k.x, k.z, s.x, s.z) < 3 ? 0.7 : 0);
       if (s.isPlayer) { this.flash = 1; this.shake = 0.5; }
       k.chaseTime = 0;
       if (down || s.health <= 1) {
@@ -862,7 +874,7 @@
           sp *= 0.45;
           if (k.drillLoop) k.drillLoop.update(k.x, k.z, 40, 0.5, 300 + k.chargeT * 1400);
           if (Math.random() < dt * 30) this.fx.sparks(k.x + Math.sin(k.yaw) * 0.9, 1.5, k.z + Math.cos(k.yaw) * 0.9, 1, true);
-          if (k.isPlayer && k.chargeT >= 0.85 && this.mouse.rmb) this.endCharge(k);
+          if (k.isPlayer && k.chargeT >= 0.85 && this.down('g00')) this.endCharge(k);
           break;
         case 'dash': {
           k.dashT += dt;
@@ -1009,8 +1021,11 @@
       s.state = 'dead';
       A().play('death', s.x, s.z);
       A().play('scream', s.x, s.z, { pitch: s.def.pitch * 0.9 });
-      this.fx.blood(s.x, 1.1, s.z, 80);
+      this.fx.blood(s.x, 1.1, s.z, 220);
+      this.fx.gore(s.x, 1.1, s.z, 40);
       this.fx.sparks(s.x, 1.1, s.z, 60, true);
+      for (let i = 0; i < 5; i++) this.fx.decal('splat', s.x + (Math.random() - 0.5) * 2.5, s.z + (Math.random() - 0.5) * 2.5, Math.random() * 6, 1.2 + Math.random(), 9999);
+      if (TZ.dist(this.camera.position.x, this.camera.position.z, s.x, s.z) < 12) { this.shake = Math.max(this.shake, 0.6); this.hud.bloodSplash(0.5); }
       this.fx.smoke(s.x, 1.0, s.z, 12);
       if (c) {
         c.crush = 1.2;
@@ -1214,7 +1229,7 @@
         if (sc.delay <= 0) sc.started = true;
       } else {
         sc.pos += dt / 1.1;
-        if (this.wasPressed('Space')) {
+        if (this.hit('action')) {
           const p = sc.pos;
           if (p >= sc.zone && p <= sc.zone + sc.great) {
             A().play('skillGreat');
@@ -1291,7 +1306,20 @@
         l.open = TZ.damp(l.open, l.target, 10, dt);
         l.doorPivot.rotation.y = -l.open * 1.6;
       }
+      // sang qui goutte des corps suspendus, de l'étau et du foret
+      if (W.cocoons) for (const c of W.cocoons) if (Math.random() < dt * 1.2) this.fx.drip(c.x, c.bottom, c.z);
+      if (this.killer && Math.random() < dt * 2.5 && this.mode !== 'killer') {
+        const tip = this.killer.rig.drill.localToWorld(this._tip || (this._tip = new THREE.Vector3()).set(0, -0.8, 0));
+        this.fx.drip(tip.x, tip.y, tip.z);
+      }
       for (const c of W.clamps) {
+        if (c.occupant && c.occupant.state === 'clamped') {
+          if (Math.random() < dt * 10) this.fx.drip(c.x + (Math.random() - 0.5) * 0.3, 0.9, c.z + (Math.random() - 0.5) * 0.3);
+          c.pool = Math.min(2.2, (c.pool || 0) + dt * 0.02);
+          if (!c.poolMesh) { this.fx.decal('splat', c.x, c.z + 0.1, Math.random() * 6, 0.3, 9999); c.poolMesh = this.fx.decals[this.fx.decals.length - 1]; }
+          c.poolMesh.m.scale.set(0.3 + c.pool, 1, 0.3 + c.pool);
+          c.poolMesh.life = 9999;
+        }
         let target = c.jawX;
         if (c.occupant && c.occupant.state === 'clamped') target = c.x + 0.42 + Math.sin(this.time * 2) * 0.01;
         if (c.crush > 0) { c.crush -= dt; target = c.x - 0.3; if (Math.random() < dt * 30) this.fx.sparks(c.x, 1.0, c.z, 3, true); }
@@ -1458,6 +1486,11 @@
         au.heartbeat(I, dt);
         this.redPulse = TZ.damp(this.redPulse, I > 0 ? I * (0.5 + 0.5 * Math.max(0, Math.sin(this.time * (4 + I * 6)))) : 0, 8, dt);
         const chased = p.alive && k.ai && k.ai.target === p && k.ai.mode === 'chase';
+        // « stinger » : l'Opérateur vient de te repérer
+        if (chased && !this._wasChased && this.time - (this._stingT || -99) > 20) { au.play('stinger'); this._stingT = this.time; this.flash = Math.max(this.flash, 0.25); }
+        this._wasChased = chased;
+        if (!this.terrorLoop) this.terrorLoop = au.loop('terror');
+        this.terrorLoop.update(null, null, 1, I * I * 0.5);
         if (chased && !this.chaseLoop) this.chaseLoop = au.loop('chase');
         if (this.chaseLoop) {
           this.chaseLoop.update(null, null, 1, chased ? 0.25 : 0);
@@ -1475,6 +1508,22 @@
         }
       }
       if (this.siren) this.siren.update(null, null, 1, this.over ? 0 : 0.08);
+      // présence de l'Opérateur : moteur, respiration dans le masque, grognements
+      const k = this.killer;
+      if (!this.killerLoop) this.killerLoop = au.loop('killer');
+      this.killerLoop.update(k.x, k.z, 22, this.mode === 'killer' ? 0.25 : 0.7);
+      this._breathT = (this._breathT || 0) - dt;
+      if (this._breathT <= 0) {
+        this._breathT = 2.8 + Math.random() * 1.5;
+        if (this.mode === 'killer') au.play('breath', k.x, k.z);
+        else if (TZ.dist(k.x, k.z, this.camera.position.x, this.camera.position.z) < 18) au.play(Math.random() < 0.25 ? 'growl' : 'breath', k.x, k.z);
+      }
+      // gémissements des étudiants blessés ou à terre
+      for (const s of this.survivors) {
+        if (!(s.health < 2) || !s.alive || s.state === 'hidden') continue;
+        s.groanT = (s.groanT || Math.random() * 4) - dt;
+        if (s.groanT <= 0) { s.groanT = 3 + Math.random() * 4; au.play('groan', s.x, s.z, { pitch: s.def.pitch }); }
+      }
     }
 
     /* ---------------- HUD ---------------- */
@@ -1483,15 +1532,20 @@
       const left = Math.max(0, MACHINES_NEEDED - this.machinesDone);
       H.objectives(left, this.powered, this.collapseT, this.world.doors.some((d) => d.open));
       H.teamPanel(this.survivors);
+      {
+        const p = this.player;
+        const lvl = this.mode !== 'survivor' || !p.alive ? 0 : p.state === 'down' || p.state === 'carried' || p.state === 'clamped' ? 0.75 : p.health === 1 ? 0.45 : 0;
+        H.blood(lvl, this.time);
+      }
       if (this.mode === 'survivor') {
         const p = this.player;
         let prompt = null, prog = null, label = '';
         if (p.state === 'normal' && this.playerCtx) {
           const c = this.playerCtx;
           const parts = [];
-          if (c.e) parts.push(`<kbd>E</kbd> ${c.e.label}`);
-          if (c.pallet) parts.push(`<kbd>ESPACE</kbd> Faire tomber le panneau d'outils`);
-          else if (c.vault) parts.push(`<kbd>ESPACE</kbd> Enjamber`);
+          if (c.e) parts.push(`${this.kb('interact')} ${c.e.label}`);
+          if (c.pallet) parts.push(`${this.kb('action')} Faire tomber le panneau d'outils`);
+          else if (c.vault) parts.push(`${this.kb('action')} Enjamber`);
           prompt = parts.join('<br>') || null;
         }
         if (p.state === 'act') {
@@ -1501,18 +1555,18 @@
           if (a.type === 'rescue') { prog = a.t / a.dur; label = "Desserrage de l'étau"; }
           if (a.type === 'open') { prog = a.target.progress; label = 'Ouverture de la porte'; }
         }
-        if (p.state === 'carried') { prog = p.wiggle; label = 'Débats-toi ! (gauche / droite en alternance)'; prompt = '<kbd>Q</kbd>/<kbd>A</kbd> + <kbd>D</kbd> en alternance'; }
-        if (p.state === 'hidden') prompt = '<kbd>E</kbd> Sortir';
+        if (p.state === 'carried') { prog = p.wiggle; label = 'Débats-toi ! (gauche / droite en alternance)'; prompt = `${this.kb('left')} + ${this.kb('right')} en alternance`; }
+        if (p.state === 'hidden') prompt = `${this.kb('interact')} Sortir`;
         if (p.state === 'down') { label = 'À terre — rampe jusqu\'à un camarade'; prog = p.healP || 0; }
         if (p.state === 'clamped') { label = `Bridé(e) — étape ${p.stage}/2`; prog = p.clampT / CLAMP_STAGE; }
         if (p.state === 'normal' && p.healP > 0 && this.time - (p.healT || 0) < 0.3) { prog = p.healP; label = 'On te soigne… ne bouge pas'; }
-        if (!p.alive) prompt = this.survivors.some((s) => s.alive) ? '<kbd>ESPACE</kbd> Changer de point de vue' : null;
+        if (!p.alive) prompt = this.survivors.some((s) => s.alive) ? `${this.kb('action')} Changer de point de vue` : null;
         H.prompt(prompt);
         H.progress(label, prog, p.state === 'clamped' ? '#c22' : null);
       } else {
         const k = this.killer;
         let prompt = null, prog = null, label = '';
-        if (k.state === 'normal' && this.killerCtx) prompt = `<kbd>E</kbd> ${this.killerCtx.label}`;
+        if (k.state === 'normal' && this.killerCtx) prompt = `${this.kb('interact')} ${this.killerCtx.label}`;
         if (k.state === 'act') { prog = k.act.t / k.act.dur; label = { pickup: 'Ramassage', clamp: 'Bridage', break: 'Destruction', kick: 'Sabotage', search: 'Fouille' }[k.act.type]; }
         if (k.carrying) {
           prog = k.carrying.wiggle; label = `${k.carrying.def.name} se débat`;
@@ -1526,14 +1580,15 @@
     }
 
     msg(t, cls) { this.hud.msg(t, cls); }
+    kb(a) { return `<kbd>${TZ.keyLabel(TZ.binds[a])}</kbd>`; }
 
     /* ---------------- rendu ---------------- */
     render(dt) {
       const F = this.final.uniforms;
       F.time.value = this.time;
       this.flash = Math.max(0, this.flash - dt * 2.2);
-      F.flash.value = this.flash * 0.6;
-      F.red.value = this.redPulse * 0.55;
+      F.flash.value = this.flash * 0.28;
+      F.red.value = this.redPulse * 0.4;
       let desat = 0;
       if (this.mode === 'survivor' && this.player) {
         const p = this.player;
@@ -1560,6 +1615,8 @@
     dispose() {
       if (this.chaseLoop) this.chaseLoop.stop();
       if (this.siren) this.siren.stop();
+      if (this.terrorLoop) this.terrorLoop.stop();
+      if (this.killerLoop) this.killerLoop.stop();
       for (const m of this.world.machines) if (m.sound) m.sound.stop();
       if (this.killer && this.killer.drillLoop) this.killer.drillLoop.stop();
       this.scene.traverse((o) => {

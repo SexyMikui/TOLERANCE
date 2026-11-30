@@ -41,7 +41,15 @@ h4{margin:6px 0 0;font-size:11px;letter-spacing:.3em;color:var(--dim);text-trans
 .opts{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;font-size:13px;color:#bbb}
 .opts select,.opts input{width:100%;accent-color:var(--or)}
 select{background:#16171a;color:#ddd;border:1px solid #333;border-radius:4px;padding:4px}
-#howto-btn{background:none;border:0;color:var(--or);text-align:left;padding:0;font-size:13px;text-decoration:underline}
+.links{display:flex;gap:18px;flex-wrap:wrap}
+.lnk{background:none;border:0;color:var(--or);text-align:left;padding:0;font-size:13px;text-decoration:underline}
+#keys{display:none;background:rgba(15,15,17,.9);border:1px solid #2c2c2c;border-radius:6px;padding:10px 12px}
+#keys.open{display:block}
+#keys-list{display:grid;grid-template-columns:1fr auto;gap:5px 12px;align-items:center;font-size:13px;color:#c4c0b8}
+#keys-list button{min-width:110px;padding:4px 10px;background:#1a1b1e;color:#fff;border:1px solid #444;border-bottom-width:3px;border-radius:4px;font:600 12px ui-monospace,monospace}
+#keys-list button.wait{border-color:var(--red);color:#ff8a80;animation:flick 1s infinite}
+#keys-list button:focus-visible,.lnk:focus-visible{outline:2px solid var(--or)}
+.krow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:11px;color:#77736d}
 #howto{display:none;font-size:13px;color:#c4c0b8;line-height:1.6;background:rgba(15,15,17,.85);border:1px solid #2c2c2c;border-radius:6px;padding:12px 14px}
 #howto.open{display:block}
 #howto h5{margin:8px 0 2px;color:var(--or);font-size:12px;letter-spacing:.15em;text-transform:uppercase}
@@ -85,6 +93,8 @@ select{background:#16171a;color:#ddd;border:1px solid #333;border-radius:4px;pad
 .ab b{font-size:16px;position:relative}
 .ab span{position:relative;color:#bbb;font-size:10px}
 #hud-slats{position:absolute;inset:0;display:none;background:repeating-linear-gradient(180deg,rgba(0,0,0,.96) 0 34px,rgba(0,0,0,0) 34px 52px);mask:radial-gradient(ellipse at center,#000 30%,#000 100%)}
+#hud-blood{position:absolute;inset:0;opacity:0;transition:opacity .6s;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(70,0,0,.55) 78%,rgba(25,0,0,.92) 100%)}
+#hud-splash{position:absolute;inset:0;opacity:0;background-repeat:no-repeat;mix-blend-mode:multiply}
 #hud-big{position:absolute;left:0;right:0;top:26%;text-align:center;font-family:Impact,"Arial Black",sans-serif;font-size:clamp(26px,4vw,46px);letter-spacing:.04em;opacity:0;transition:opacity .6s;color:#f1ece4;text-shadow:0 0 20px rgba(200,35,27,.8),0 2px 4px #000}
 #hud-big small{display:block;font-family:"Segoe UI",sans-serif;font-size:16px;letter-spacing:.1em;color:#ccc;margin-top:6px}
 #hud-big.on{opacity:1}
@@ -139,9 +149,14 @@ select{background:#16171a;color:#ddd;border:1px solid #333;border-radius:4px;pad
       <label for="opt-s">Sensibilité</label><input id="opt-s" type="range" min="0.3" max="2.5" step="0.05">
       <label for="opt-v">Volume</label><input id="opt-v" type="range" min="0" max="1" step="0.05">
     </div>
-    <button id="howto-btn">Comment jouer ?</button>
+    <div class="links"><button id="keys-btn" class="lnk">⌨ Configurer les touches</button><button id="howto-btn" class="lnk">Comment jouer ?</button></div>
+    <div id="keys">
+      <div id="keys-list"></div>
+      <div class="krow"><button id="keys-reset" class="lnk">Rétablir les touches par défaut</button><span id="keys-hint">Clique sur une touche puis appuie sur la nouvelle (clavier ou souris). Échap annule.</span></div>
+    </div>
     <div id="howto">
       <h5>Étudiant</h5>
+      <p><i>Touches par défaut, modifiables dans « Configurer les touches ».</i></p>
       <p><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> se déplacer · souris : caméra · <kbd>Maj</kbd> courir · <kbd>C</kbd> s'accroupir</p>
       <p><kbd>E</kbd> maintenu : usiner, soigner, desserrer un étau, ouvrir une porte · se cacher dans une armoire</p>
       <p><kbd>Espace</kbd> : enjamber un établi · faire tomber un panneau d'outils (assomme l'Opérateur) · valider le <b>test de cote</b> quand l'aiguille passe dans la zone de tolérance</p>
@@ -167,6 +182,8 @@ select{background:#16171a;color:#ddd;border:1px solid #333;border-radius:4px;pad
     <div class="ab" id="ab-chip"><i></i><b>F</b><span>Copeaux</span></div>
     <div class="ab" id="ab-g00"><i></i><b>G00</b><span>Clic droit</span></div>
   </div>
+  <div id="hud-blood"></div>
+  <div id="hud-splash"></div>
   <div id="hud-slats"></div>
   <div id="hud-big"></div>
   <div id="fps"></div>

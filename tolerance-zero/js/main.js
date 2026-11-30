@@ -7,6 +7,7 @@
 
   const settings = { quality: 'medium', sens: 1, volume: 0.8, student: 0, diff: 1 };
   try { Object.assign(settings, JSON.parse(localStorage.getItem('tz-settings') || '{}')); } catch (e) {}
+  if (settings.binds) Object.assign(TZ.binds, settings.binds);
   const save = () => { try { localStorage.setItem('tz-settings', JSON.stringify(settings)); } catch (e) {} };
 
   let renderer, game = null, hud, last = performance.now();
@@ -123,9 +124,39 @@
     vo.oninput = () => { settings.volume = +vo.value; save(); TZ.audio.setVolume(settings.volume); };
     TZ.audio.volume = settings.volume;
     $('#howto-btn').onclick = () => $('#howto').classList.toggle('open');
+    $('#keys-btn').onclick = () => $('#keys').classList.toggle('open');
+    buildKeys();
+    TZ.onLayout = buildKeys;
+    $('#keys-reset').onclick = () => { Object.assign(TZ.binds, TZ.DEFAULT_BINDS); settings.binds = Object.assign({}, TZ.binds); save(); buildKeys(); };
     $('#resume').onclick = () => { $('#pause').style.display = 'none'; game.paused = false; lock(); };
     $('#quit').onclick = () => { $('#pause').style.display = 'none'; startGame('menu'); };
   }
+
+  /* ---------- configuration des touches ---------- */
+  let waiting = null;
+  function buildKeys() {
+    const el = $('#keys-list');
+    el.innerHTML = TZ.ACTIONS.map(([a, label]) => `<span>${label}</span><button data-a="${a}" class="${waiting === a ? 'wait' : ''}">${waiting === a ? '…' : TZ.keyLabel(TZ.binds[a])}</button>`).join('');
+    el.querySelectorAll('button').forEach((b) => b.onclick = (e) => { e.stopPropagation(); waiting = b.dataset.a; buildKeys(); });
+  }
+  function assign(code) {
+    const a = waiting;
+    waiting = null;
+    if (code !== 'Escape') {
+      // une touche déjà utilisée est échangée avec l'ancienne
+      const other = Object.keys(TZ.binds).find((k) => k !== a && TZ.binds[k] === code);
+      if (other) TZ.binds[other] = TZ.binds[a];
+      TZ.binds[a] = code;
+      settings.binds = Object.assign({}, TZ.binds);
+      save();
+    }
+    buildKeys();
+  }
+  window.addEventListener('keydown', (e) => { if (waiting) { e.preventDefault(); e.stopImmediatePropagation(); assign(e.code); } }, true);
+  window.addEventListener('mousedown', (e) => {
+    if (!waiting) return;
+    e.preventDefault(); e.stopImmediatePropagation(); assign('Mouse' + e.button);
+  }, true);
 
   function bindInput() {
     const isGame = () => game && game.mode !== 'menu' && !game.paused;

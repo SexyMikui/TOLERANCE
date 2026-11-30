@@ -29,6 +29,8 @@ Ouvrir `tolerance-zero/index.html` dans Chrome, Edge ou Firefox (un double-clic 
 | `E` maintenu | Usiner, soigner ou relever, desserrer un étau, ouvrir une porte, se cacher dans une armoire |
 | `Espace` | Enjamber un établi, faire tomber un panneau d'outils (assomme l'Opérateur), valider le **test de cote** (l'aiguille du comparateur doit s'arrêter dans la zone de tolérance) |
 
+Toutes les touches (clavier et boutons de souris) se changent dans le menu, rubrique **Configurer les touches**. Les tableaux ci-dessus donnent les touches par défaut.
+
 Chaque étudiant a un atout : Léa enjambe plus vite, Hugo usine plus vite, Inès a des tests de cote plus faciles et Mathis soigne plus vite.
 
 ## Technique
@@ -36,6 +38,8 @@ Chaque étudiant a un atout : Léa enjambe plus vite, Hugo usine plus vite, Inè
 - Three.js r128 (fourni dans `lib/`, licence MIT), post-traitement (bloom, vignette, grain, aberration chromatique) et ombres dynamiques.
 - Aucun fichier externe : les modèles, les textures (béton, peinture machine écaillée, rouille, écrans CN…) et tous les sons (Web Audio : battement de cœur, poursuite, machines, sirène) sont générés par le code.
 - Les IA (étudiants et Opérateur) utilisent un A* sur une grille de navigation, des lignes de vue, le bruit et les traces.
+- Ambiance sonore d'horreur générée en direct : cris, impacts, respiration de l'Opérateur dans son masque, grognements, raclements métalliques, chuchotements, musique de poursuite industrielle, accord strident quand il te repère.
+- Sang et décor macabre : giclées, empreintes de mains, inscriptions, corps emballés suspendus au pont roulant, sang qui coule de l'étau et du foret, éclaboussures à l'écran.
 - Trois niveaux de graphismes (Bas / Moyens / Élevés) et trois difficultés.
 
 | Fichier | Rôle |

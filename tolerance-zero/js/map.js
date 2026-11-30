@@ -87,6 +87,13 @@
       M.graffiti = decal(T.graffiti, { roughness: 0.3 });
       M.graffiti2 = decal(T.graffiti2, { roughness: 0.3 });
       M.bloodDecal = decal(T.blood, { roughness: 0.2, color: 0x8a0000 });
+      M.splat = decal(T.splat, { roughness: 0.15 });
+      M.drips = decal(T.drips, { roughness: 0.15 });
+      M.hand = decal(T.hand, { roughness: 0.2 });
+      M.write1 = decal(T.write1, { roughness: 0.25 });
+      M.write2 = decal(T.write2, { roughness: 0.25 });
+      M.write3 = decal(T.write3, { roughness: 0.25 });
+      M.plastic = new THREE.MeshStandardMaterial({ map: T.plastic, roughness: 0.5, metalness: 0.05, color: 0x8c8e80 });
       M.lineYellow = new THREE.MeshStandardMaterial({ color: 0xc9a21a, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 });
       M.chips = std({ roughness: 0.25, metalness: 1, color: 0x9a7a4a });
     }
@@ -377,8 +384,8 @@
     /* ---------- éclairage ---------- */
     buildLights() {
       const M = this.mats, s = this.scene, q = this.quality;
-      s.add(new THREE.HemisphereLight(0x3c4c66, 0x140f0a, 0.32));
-      const moon = new THREE.DirectionalLight(0x7f9cff, 0.42);
+      s.add(new THREE.HemisphereLight(0x2c3a52, 0x0c0806, 0.24));
+      const moon = new THREE.DirectionalLight(0x6f8cff, 0.26);
       moon.position.set(-18, 30, 10);
       moon.target.position.set(0, 0, 0);
       moon.castShadow = q !== 'low';
@@ -392,8 +399,8 @@
 
       // luminaires suspendus (néons)
       const xs = [-24, -12, 0, 12, 24], zs = [-13, -1, 11];
-      const broken = new Set(['-24,11', '12,-13', '24,-1', '0,11', '-12,-13']);
-      const flicker = new Set(['-12,-1', '12,11']);
+      const broken = new Set(['-24,11', '12,-13', '24,-1', '0,11', '-12,-13', '24,11', '-24,-13']);
+      const flicker = new Set(['-12,-1', '12,11', '0,-13', '-24,-1']);
       for (const x of xs) for (const z of zs) {
         const key = x + ',' + z;
         const isBroken = broken.has(key);
@@ -414,7 +421,7 @@
           if (key === '0,11') { tubes[0].rotation.z = 0.9; tubes[0].position.set(x - 0.35, 4.85, z); }
           continue;
         }
-        const L = new THREE.PointLight(0xdfeaff, 0, 19, 2);
+        const L = new THREE.PointLight(0xd4e2f5, 0, 17, 2);
         L.position.set(x, 4.9, z);
         s.add(L);
         // cône de lumière volumétrique léger
@@ -984,6 +991,85 @@
       };
       bl(-14, -3.8, 1.5); bl(4.4, 2.6, 1.0); bl(-18, -18, 1.8); bl(12, 15, 1.2); bl(-25, 12, 1.0); bl(22, -12, 1.4);
       for (let i = 0; i < 8; i++) bl(-6 + i * 0.6, 12 + Math.sin(i) * 0.4, 0.5);
+      this.horrorDecor();
+    }
+
+    /* ---------- sang, inscriptions, corps emballés ---------- */
+    horrorDecor() {
+      const M = this.mats;
+      const wallDecal = (mat, x, y, z, ry, w, h) => this.add(new THREE.PlaneGeometry(w, h), mat, x, y, z, 0, ry, 0);
+      const N = -19.96, S = 19.96, Wx = -29.96, Ex = 29.96;
+      // inscriptions
+      wallDecal(M.write1, -24, 2.4, S, Math.PI, 4.2, 1.05);
+      wallDecal(M.write2, Ex, 2.6, 12, -Math.PI / 2, 4, 1);
+      wallDecal(M.write3, 10, 2.7, N, 0, 4.4, 1.1);
+      wallDecal(M.write2, -20.9, 1.7, 17.5, -Math.PI / 2, 2.4, 0.6); // sur la vitre de la métrologie
+      // coulures et giclées sur les murs
+      [[-12, N, 0], [3, N, 0], [16, N, 0], [-16, S, Math.PI], [8, S, Math.PI], [24, S, Math.PI]].forEach(([x, z, ry]) => wallDecal(M.drips, x, 1.6 + Math.random() * 0.8, z, ry, 1.8, 1.8));
+      [[-6, Wx, Math.PI / 2], [10, Wx, Math.PI / 2], [-12, Ex, -Math.PI / 2], [4, Ex, -Math.PI / 2]].forEach(([z, x, ry]) => wallDecal(M.drips, x, 1.8 + Math.random() * 0.6, z, ry, 1.8, 1.8));
+      // empreintes de mains qui glissent vers le sol
+      const hands = (x, z, ry, n) => { for (let i = 0; i < n; i++) wallDecal(M.hand, x + (ry === 0 || ry === Math.PI ? i * 0.35 : 0), 1.5 - i * 0.22, z + (ry === 0 || ry === Math.PI ? 0 : i * 0.35), ry, 0.32, 0.32); };
+      hands(-2, N, 0, 4); hands(20.5, S, Math.PI, 3); hands(Wx, 14, Math.PI / 2, 4); hands(Ex, -10, -Math.PI / 2, 3);
+      hands(-20.94, 11, -Math.PI / 2, 3); // vitre
+      // sang sur les poteaux
+      for (const [x, z] of [[-10, -10], [10, 5], [0, -10], [-20, 5]]) wallDecal(M.drips, x, 1.7, z + 0.26, 0, 0.5, 1.2);
+      // grandes flaques et traînées au sol
+      const floor = (x, z, s, rot) => { const g = new THREE.PlaneGeometry(s, s); g.rotateX(-Math.PI / 2); this.add(g, M.splat, x, 0.013, z, 0, rot == null ? Math.random() * 6 : rot, 0); };
+      floor(-14, -2.8, 2.2); floor(4, -2.6, 1.6); floor(-8, -14.2, 1.8); floor(12, -15, 2.0); floor(-26, 13, 1.6);
+      floor(22, 9, 1.8); floor(-18, -16, 2.4); floor(8, 12, 1.4); floor(-3, 4, 1.5); floor(16, -2, 1.7);
+      // traînée : un corps a été traîné vers la soudure
+      for (let i = 0; i < 14; i++) floor(14 + i * 0.75, -8 - i * 0.3, 0.7, -0.4);
+      for (let i = 0; i < 10; i++) floor(-22 + i * 0.6, 16 - i * 0.55, 0.6, 0.8);
+      // blouses déchirées et lunettes abandonnées
+      for (const [x, z, rot] of [[-9, 7, 0.4], [18, -12, 2], [-27, -1, 1.2]]) {
+        const g = new THREE.PlaneGeometry(0.7, 1.0); g.rotateX(-Math.PI / 2);
+        this.add(g, M.white, x, 0.02, z, 0, rot, 0);
+        floor(x + 0.2, z + 0.1, 0.8);
+      }
+      // corps emballés dans du plastique, suspendus aux chaînes du pont roulant
+      this.cocoons = [];
+      const cocoon = (x, z, topY, len) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(x, topY, z);
+        this.scene.add(pivot);
+        const nLinks = Math.round((topY - 2.75 - len) / 0.1);
+        for (let k = 0; k < nLinks; k++) {
+          const l = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.012, 5, 8), M.dark);
+          l.position.y = -k * 0.1; l.rotation.y = k % 2 ? Math.PI / 2 : 0;
+          pivot.add(l);
+        }
+        const hook = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.025, 6, 12, Math.PI * 1.4), M.rust);
+        hook.position.y = -nLinks * 0.1; hook.rotation.z = Math.PI * 0.8;
+        pivot.add(hook);
+        // silhouette humaine pendue par les pieds (tête en bas), emballée dans une bâche
+        const k = len / 1.72;
+        const prof = [[0, 0], [0.11, 0.03], [0.14, 0.13], [0.12, 0.25], [0.085, 0.31], [0.2, 0.4], [0.23, 0.55], [0.2, 0.85], [0.18, 1.05], [0.16, 1.15], [0.12, 1.45], [0.085, 1.66], [0.0, 1.72]]
+          .map(([r, y]) => new THREE.Vector2(r * (0.9 + Math.random() * 0.15), y * k));
+        const bodyG = new THREE.LatheGeometry(prof, 14);
+        bodyG.scale(1, 1, 0.68);
+        bodyG.computeVertexNormals();
+        const body = new THREE.Mesh(bodyG, M.plastic);
+        body.position.y = -nLinks * 0.1 - len - 0.05;
+        body.castShadow = true;
+        pivot.add(body);
+        // bras qui pendent sous la bâche
+        for (const s of [-1, 1]) {
+          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.55 * k, 6), M.plastic);
+          arm.position.set(s * 0.21, body.position.y + 0.2 * k, 0);
+          arm.rotation.z = s * 0.08;
+          pivot.add(arm);
+        }
+        // flaque dessous
+        const g = new THREE.PlaneGeometry(1.4, 1.4); g.rotateX(-Math.PI / 2);
+        this.add(g, M.splat, x, 0.014, z, 0, Math.random() * 6, 0);
+        this.cocoons.push({ pivot, x, z, bottom: topY - nLinks * 0.1 - len - 0.25, ph: Math.random() * 6 });
+      };
+      cocoon(-6, -12, 7.0, 1.7);
+      cocoon(-6, -5.5, 7.0, 1.6);
+      cocoon(-6, 10.5, 7.0, 1.75);
+      cocoon(15, 8, 8.4, 1.6);
+      cocoon(-21, -6, 8.4, 1.7);
+      cocoon(21, 15, 8.4, 1.65);
     }
 
     /* ================= grille ================= */
@@ -1219,6 +1305,11 @@
 
     /* animation du décor */
     update(dt, t) {
+      if (this.cocoons) for (const c of this.cocoons) {
+        c.pivot.rotation.z = Math.sin(t * 0.6 + c.ph) * 0.05;
+        c.pivot.rotation.x = Math.sin(t * 0.45 + c.ph * 2) * 0.035;
+        c.pivot.rotation.y = Math.sin(t * 0.2 + c.ph) * 0.4;
+      }
       for (const f of this.fixtures) {
         f.t += dt;
         let k = 1;

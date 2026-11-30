@@ -100,6 +100,7 @@
       this.decalGeo = new THREE.PlaneGeometry(1, 1);
       this.decalGeo.rotateX(-Math.PI / 2);
       this.footMat = new THREE.MeshBasicMaterial({ map: TZ.tex.footprint, color: 0xff7a1a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -6 });
+      this.splatMat = new THREE.MeshStandardMaterial({ map: TZ.tex.splat, transparent: true, depthWrite: false, roughness: 0.12, polygonOffset: true, polygonOffsetFactor: -5 });
       this.bloodMat = new THREE.MeshStandardMaterial({ map: TZ.tex.blood, color: 0x9a0000, transparent: true, depthWrite: false, roughness: 0.2, polygonOffset: true, polygonOffsetFactor: -5 });
       this.dustT = 0;
     }
@@ -122,10 +123,24 @@
         this.add.emit(x, y, z, dx * s, (Math.random() - 0.2) * 3, dz * s, 1, 0.35 + hot * 0.4, 0.05 + hot * 0.1, 0.06 + Math.random() * 0.06, 0.6 + Math.random() * 0.5, 6, 0, 1.2);
       }
     }
-    blood(x, y, z, n) {
+    blood(x, y, z, n, dirX, dirZ) {
       for (let i = 0; i < n; i++) {
-        const a = Math.random() * Math.PI * 2, s = Math.random() * 3;
-        this.norm.emit(x, y, z, Math.cos(a) * s, Math.random() * 3, Math.sin(a) * s, 0.35, 0, 0, 0.08 + Math.random() * 0.08, 0.6 + Math.random() * 0.5, 9.8, 0, 0.3);
+        const a = Math.random() * Math.PI * 2, s = Math.random() * 3.5;
+        let vx = Math.cos(a) * s, vz = Math.sin(a) * s;
+        if (dirX != null) { vx = vx * 0.5 + dirX * (2 + Math.random() * 4); vz = vz * 0.5 + dirZ * (2 + Math.random() * 4); }
+        const dark = 0.22 + Math.random() * 0.2;
+        this.norm.emit(x, y + (Math.random() - 0.5) * 0.3, z, vx, Math.random() * 3.5, vz, dark, 0, 0, 0.05 + Math.random() * 0.1, 0.7 + Math.random() * 0.6, 9.8, 0, 0.3);
+      }
+    }
+    /* goutte unique qui tombe */
+    drip(x, y, z) {
+      this.norm.emit(x + (Math.random() - 0.5) * 0.05, y, z + (Math.random() - 0.5) * 0.05, 0, -0.3, 0, 0.3, 0, 0, 0.035, 1.6, 9.8, 0, 0);
+    }
+    /* débris de chair (mise au rebut) */
+    gore(x, y, z, n) {
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 4;
+        this.norm.emit(x, y, z, Math.cos(a) * s, 1 + Math.random() * 4, Math.sin(a) * s, 0.18, 0.01, 0.01, 0.12 + Math.random() * 0.12, 1.5 + Math.random(), 9.8, 0, 0.2);
       }
     }
     steam(x, y, z) {
@@ -135,7 +150,7 @@
       for (let i = 0; i < n; i++) this.norm.emit(x + (Math.random() - 0.5) * 0.4, y, z + (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.6, 0.4 + Math.random() * 0.6, (Math.random() - 0.5) * 0.6, 0.25, 0.24, 0.23, 0.3, 2.5, -0.1, 0.7, 0.6);
     }
     decal(kind, x, z, rot, size, life) {
-      const m = new THREE.Mesh(this.decalGeo, kind === 'foot' ? this.footMat.clone() : this.bloodMat.clone());
+      const m = new THREE.Mesh(this.decalGeo, kind === 'foot' ? this.footMat.clone() : kind === 'splat' ? this.splatMat.clone() : this.bloodMat.clone());
       m.position.set(x, 0.015 + Math.random() * 0.004, z);
       m.rotation.y = rot;
       m.scale.set(size, 1, kind === 'foot' ? size * 2 : size);
@@ -204,11 +219,17 @@
         col.b = texture2D(tDiffuse, vUv - c*ab).b;
         // étalonnage : ombres froides, hautes lumières chaudes
         float l = dot(col, vec3(0.299,0.587,0.114));
-        col = mix(col, col*vec3(0.85,0.97,1.12), smoothstep(0.35,0.0,l)*0.6);
-        col = mix(col, vec3(l), desat);
+        // désaturation sélective : tout s'éteint sauf le rouge (sang, visière, voyants)
+        float redness = clamp((col.r - max(col.g, col.b)) * 4.0, 0.0, 1.0);
+        col = mix(col, vec3(l), (0.38 + desat * 0.6) * (1.0 - redness));
+        col.r *= 1.0 + redness * 0.15;
+        // ombres bleu-vert froides, noirs écrasés
+        col = mix(col, col*vec3(0.78,0.95,1.12), smoothstep(0.4,0.0,l)*0.7);
+        col = max(col - 0.012, 0.0) * 1.06;
+        col = pow(col, vec3(1.06));
         // vignette
-        float v = smoothstep(0.85, 0.2, d*vignette);
-        col *= mix(0.25, 1.0, v);
+        float v = smoothstep(0.8, 0.15, d*vignette);
+        col *= mix(0.12, 1.0, v);
         // pulsation rouge (rayon de terreur / blessure)
         col = mix(col, col*vec3(1.4,0.35,0.3) + vec3(0.08,0.0,0.0)*(1.0-v), red*(1.0-v*0.7));
         col += flashCol * flash * (0.4 + d);

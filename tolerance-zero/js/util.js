@@ -3,6 +3,28 @@
   'use strict';
   const TZ = (window.TZ = window.TZ || {});
 
+  /* touches configurables (codes physiques : KeyW = Z sur un clavier AZERTY) */
+  TZ.ACTIONS = [
+    ['up', 'Avancer'], ['down', 'Reculer'], ['left', 'Gauche'], ['right', 'Droite'],
+    ['run', 'Courir'], ['crouch', "S'accroupir"], ['interact', 'Interagir (maintenir)'], ['action', 'Enjamber / panneau / test de cote'],
+    ['attack', 'Opérateur : coup de foret'], ['g00', 'Opérateur : Avance rapide G00'], ['chips', 'Opérateur : gerbe de copeaux']
+  ];
+  TZ.DEFAULT_BINDS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', crouch: 'KeyC', interact: 'KeyE', action: 'Space', attack: 'Mouse0', g00: 'Mouse2', chips: 'KeyF' };
+  TZ.binds = Object.assign({}, TZ.DEFAULT_BINDS);
+  /* nom lisible d'une touche, selon la disposition réelle du clavier si le navigateur la donne */
+  TZ.keyLabel = function (code) {
+    if (!code) return '—';
+    if (code === 'Mouse0') return 'Clic gauche';
+    if (code === 'Mouse1') return 'Clic molette';
+    if (code === 'Mouse2') return 'Clic droit';
+    if (/^Mouse\d$/.test(code)) return 'Souris ' + code.slice(5);
+    if (TZ.layout && TZ.layout.get(code)) return TZ.layout.get(code).toUpperCase();
+    const M = { Space: 'Espace', ShiftLeft: 'Maj', ShiftRight: 'Maj D', ControlLeft: 'Ctrl', AltLeft: 'Alt', Tab: 'Tab', CapsLock: 'Verr Maj', Enter: 'Entrée', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backspace: 'Retour' };
+    if (M[code]) return M[code];
+    return code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Pavé ');
+  };
+  try { if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then((m) => { TZ.layout = m; if (TZ.onLayout) TZ.onLayout(); }).catch(() => {}); } catch (e) {}
+
   TZ.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   TZ.lerp = (a, b, t) => a + (b - a) * t;
   TZ.damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -105,9 +127,9 @@
     {
       const S = big;
       const c = canvas(S), x = c.getContext('2d');
-      x.fillStyle = '#6a716c';
+      x.fillStyle = '#50554f';
       x.fillRect(0, 0, S, S);
-      paintNoise(x, S, TZ.fbm(11, S, 4, 6), 0, 0.38, 1.2);
+      paintNoise(x, S, TZ.fbm(11, S, 4, 6), 0, 0.42, 1.3);
       // usure de la peinture : zones plus claires (béton nu)
       for (let i = 0; i < 40; i++) {
         const px = r() * S, py = r() * S, rad = 20 + r() * 120;
@@ -413,6 +435,100 @@
       x.font = 'bold 34px Impact, sans-serif';
       x.fillText('PERSONNE NE SORT', 40, 190);
       T.graffiti2 = toTex(c, 1, 1);
+    }
+
+    /* ---- sang : giclée directionnelle ---- */
+    {
+      const c = canvas(256), x = c.getContext('2d');
+      const blob = (px, py, rad, a) => {
+        const g = x.createRadialGradient(px, py, 0, px, py, rad);
+        g.addColorStop(0, `rgba(70,0,0,${a})`);
+        g.addColorStop(0.7, `rgba(95,2,2,${a * 0.9})`);
+        g.addColorStop(1, 'rgba(95,2,2,0)');
+        x.fillStyle = g;
+        x.beginPath(); x.arc(px, py, rad, 0, Math.PI * 2); x.fill();
+      };
+      blob(128, 128, 46, 0.95);
+      for (let i = 0; i < 9; i++) blob(128 + (r() - 0.5) * 70, 128 + (r() - 0.5) * 70, 14 + r() * 22, 0.9);
+      // gouttelettes projetées dans une direction
+      for (let i = 0; i < 70; i++) {
+        const a = -0.5 + (r() - 0.5) * 1.2, d = 40 + r() * 90;
+        blob(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, 1.5 + r() * 5 * (1 - d / 140), 0.95);
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = -0.5 + (r() - 0.5) * 0.9, d0 = 30, d1 = 70 + r() * 50;
+        x.strokeStyle = 'rgba(80,0,0,0.8)';
+        x.lineWidth = 2 + r() * 3;
+        x.beginPath(); x.moveTo(128 + Math.cos(a) * d0, 128 + Math.sin(a) * d0); x.lineTo(128 + Math.cos(a) * d1, 128 + Math.sin(a) * d1); x.stroke();
+      }
+      T.splat = toTex(c, 1, 1);
+    }
+    /* ---- sang : coulures verticales sur un mur ---- */
+    {
+      const c = canvas(256), x = c.getContext('2d');
+      x.fillStyle = 'rgba(85,0,0,0.9)';
+      x.beginPath(); x.ellipse(128, 70, 70, 40, 0, 0, Math.PI * 2); x.fill();
+      for (let i = 0; i < 22; i++) {
+        const px = 60 + r() * 136, w = 2 + r() * 6, len = 40 + r() * 170;
+        const g = x.createLinearGradient(0, 60, 0, 60 + len);
+        g.addColorStop(0, 'rgba(85,0,0,0.9)'); g.addColorStop(0.85, 'rgba(70,0,0,0.8)'); g.addColorStop(1, 'rgba(70,0,0,0)');
+        x.fillStyle = g;
+        x.fillRect(px, 60, w, len);
+        x.beginPath(); x.arc(px + w / 2, 60 + len * 0.9, w * 0.8, 0, Math.PI * 2); x.fill();
+      }
+      T.drips = toTex(c, 1, 1);
+    }
+    /* ---- empreinte de main ensanglantée ---- */
+    {
+      const c = canvas(128), x = c.getContext('2d');
+      x.fillStyle = 'rgba(90,0,0,0.92)';
+      x.beginPath(); x.ellipse(64, 80, 24, 28, 0, 0, Math.PI * 2); x.fill();
+      [[-20, -18, 0.5], [-8, -34, 0.15], [6, -36, -0.05], [19, -30, -0.2], [30, 2, -1.0]].forEach(([dx, dy, a]) => {
+        x.save(); x.translate(64 + dx, 70 + dy); x.rotate(a);
+        x.beginPath(); x.ellipse(0, 0, 6, 17, 0, 0, Math.PI * 2); x.fill();
+        x.restore();
+      });
+      for (let i = 0; i < 6; i++) x.fillRect(46 + r() * 36, 100, 3, 10 + r() * 22);
+      T.hand = toTex(c, 1, 1);
+    }
+    /* ---- inscriptions au sang ---- */
+    const scrawl = (lines, size) => {
+      const c = canvas(1024, 256), x = c.getContext('2d');
+      x.font = `bold ${size}px Impact, "Arial Black", sans-serif`;
+      x.fillStyle = 'rgba(105,4,4,0.93)';
+      lines.forEach((l, i) => {
+        x.save(); x.translate(30, 110 + i * size * 1.05); x.rotate((r() - 0.5) * 0.06);
+        x.fillText(l, 0, 0); x.restore();
+      });
+      for (let i = 0; i < 50; i++) {
+        const px = 40 + r() * 940, len = 15 + r() * 90;
+        x.fillStyle = 'rgba(100,3,3,0.85)';
+        x.fillRect(px, 70 + r() * 140, 2 + r() * 4, len);
+      }
+      return toTex(c, 1, 1);
+    };
+    T.write1 = scrawl(['AIDEZ-MOI'], 130);
+    T.write2 = scrawl(['IL EST LÀ'], 130);
+    T.write3 = scrawl(['NE COUREZ PAS'], 110);
+    /* ---- bâche plastique (corps emballés) ---- */
+    {
+      const c = canvas(256), x = c.getContext('2d');
+      x.fillStyle = '#b9bdb4';
+      x.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 40; i++) {
+        x.strokeStyle = `rgba(255,255,255,${0.1 + r() * 0.2})`;
+        x.lineWidth = 1 + r() * 3;
+        x.beginPath(); x.moveTo(r() * 256, 0); x.bezierCurveTo(r() * 256, 80, r() * 256, 170, r() * 256, 256); x.stroke();
+      }
+      for (let i = 0; i < 12; i++) {
+        const px = r() * 256, py = 120 + r() * 136, rad = 10 + r() * 40;
+        const g = x.createRadialGradient(px, py, 0, px, py, rad);
+        g.addColorStop(0, 'rgba(70,0,0,0.9)'); g.addColorStop(1, 'rgba(70,0,0,0)');
+        x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+      }
+      x.strokeStyle = 'rgba(30,30,30,0.8)'; x.lineWidth = 6;
+      for (const y of [60, 140, 210]) { x.beginPath(); x.moveTo(0, y); x.lineTo(256, y + 6); x.stroke(); } // ruban adhésif
+      T.plastic = toTex(c, 1, 1);
     }
 
     /* ---- décalcomanies ---- */
