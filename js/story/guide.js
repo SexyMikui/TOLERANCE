@@ -23,7 +23,7 @@ function targetIds(){
   if(!s.intro)return{ids:['deleg'],why:'La rentrée'};
   if(piecesFound()<4)return{ids:['tech','cao','lean','maths'].filter(k=>!s.won[k]),why:'Pièces du puzzle'};
   if(!s.won.cheffe)return{ids:['cheffe'],why:'Le duel de la direction'};
-  for(const id of ['nuit','audit','diplome']){const q=QS.find(x=>x.id===id);if(!q)continue;
+  for(const id of (window.MAIN_CHAIN||['nuit','audit','diplome'])){const q=QS.find(x=>x.id===id);if(!q)continue;
     if(!qs[id]&&(!q.req||q.req(s)))return{ids:[q.giver||'cheffe'],why:q.n};
     if(qs[id]&&!qs[id].done)return{ids:fromStep(q),why:q.n}}
   const aq=QS.find(q=>qs[q.id]&&!qs[q.id].done);if(aq)return{ids:fromStep(aq),why:aq.n};
@@ -35,9 +35,9 @@ function npcIndex(){const now=performance.now();if(NPC_CACHE&&now-NPC_T<4000)ret
   for(const k in MAPS){let l=[];try{l=MAPS[k].npcs()}catch(e){}l.forEach(n=>{(idx[n.id]=idx[n.id]||[]).push({map:k,x:n.x,y:n.y,n:n.n})})}
   NPC_CACHE=idx;NPC_T=now;return idx}
 /* plus court chemin entre deux lieux par les portes (la Mégane sert de raccourci vers les lieux sans porte) */
-function route(from,to){if(from===to)return[];const prev={[from]:null},q=[from];
-  while(q.length){const m=q.shift();for(const e of (MAPS[m].exits||[])){if(e.hidden||!MAPS[e.to]||e.to in prev)continue;prev[e.to]={m,e};if(e.to===to){const p=[];let c=to;while(prev[c]){p.unshift(prev[c]);c=prev[c].m}return p}q.push(e.to)}}
-  return null}
+function route(from,to,hid){if(from===to)return[];const prev={[from]:null},q=[from];
+  while(q.length){const m=q.shift();for(const e of (MAPS[m].exits||[])){if((e.hidden&&!hid)||!MAPS[e.to]||e.to in prev)continue;prev[e.to]={m,e};if(e.to===to){const p=[];let c=to;while(prev[c]){p.unshift(prev[c]);c=prev[c].m}return p}q.push(e.to)}}
+  return hid?null:route(from,to,true)}
 function resolve(){
   const T=targetIds();G2.why=T.why;if(!T.ids.length||!ST)return null;const idx=npcIndex(),here=ST.map;
   let best=null;
@@ -102,7 +102,8 @@ function storyChapters(){const s=stS(),qs=qsS(),won=s.won||{},n=piecesFound();
    {t:'Chapitre 2 · Le duel de la direction',done:!!won.cheffe,txt:'Avec les quatre pièces, il reste à convaincre Pierre Malige, le chef du département. Il ne rend pas le puzzle sans un dernier duel, avec son deck le plus solide.',lock:n<4},
    {t:'Chapitre 3 · La nuit à la halle',done:qd('nuit'),txt:'Le puzzle est sauvé… mais cette nuit, la Bellotti s’est arrêtée en plein cycle : broche bloquée, alarme, pièce à moitié usinée. À trois semaines de l’audit, le technicien a besoin de toi pour comprendre ce qui s’est passé.',lock:!won.cheffe},
    {t:'Chapitre 4 · L’audit',done:qd('audit'),txt:'Hélène Verdier, du cabinet Optimax, attend dans le hall. Elle doit décider si la halle technologique coûte trop cher. Elle ne connaît pas l’usinage, mais elle connaît les chiffres : à toi de la convaincre.',lock:!qd('nuit')},
-   {t:'Chapitre 5 · Le diplôme',done:qd('diplome'),txt:'La dernière ligne droite : pour valider ton BUT GMP, termine au moins six quêtes du département et bats au moins dix enseignants en duel.',lock:!qd('audit')},
+   {t:'Saison 2 · Le Grand Prix des IUT',done:qd('s2c8'),prog:(window.S2_IDS?S2_IDS.filter(qd).length+'/'+S2_IDS.length:''),txt:'Pierre Malige inscrit le département au Grand Prix des IUT. Monte une équipe, écris le cahier des charges, conçois la Fleuriaye-01, usine ses pièces, trouve 2 000 € de sponsors, fais-la homologuer… et découvre qui a saboté la voiture la veille de la course face à Saint-Nazaire.',lock:!qd('audit')},
+   {t:'Chapitre 5 · Le diplôme',done:qd('diplome'),txt:'La dernière ligne droite : pour valider ton BUT GMP, termine au moins six quêtes du département et bats au moins dix enseignants en duel.',lock:!qd('s2c8')},
    {t:'Et après…',done:false,txt:'Le Tournoi des GMP (Angers, Le Mans, Rennes), la MRC League, les sorties à Nantes en Mégane, les quêtes du secrétariat et du Super U… et 1 332 cartes à collectionner.',lock:!qd('diplome')},
   ]}
 function openStoryBook(){const ch=storyChapters();const cur=ch.findIndex(c=>!c.done);const o=curObjective();
