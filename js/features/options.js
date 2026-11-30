@@ -17,9 +17,14 @@ function apply(){const o=O(),b=document.body;
   b.style.setProperty('--duel-speed',window.DUEL_SPEED)}
 
 /* ---------- panneau ---------- */
+const pct=(v,d)=>{const x=v===undefined?d:v;return x?Math.round(x*100)+' %':'Coupé'};
 function row(k,label,desc,val){return `<button class="op-row" data-op="${k}"><span><b>${label}</b><small>${desc}</small></span><em class="${val===true?'on':val===false?'':'txt'}">${val===true?'Oui':val===false?'Non':esc(val)}</em></button>`}
 function openOptions(){const o=O(),s=stS();
   modal(`<div class="mbox opts"><h3>⚙️ Options</h3>
+   <h4>Son</h4>
+   ${row('mus','🎵 Musique','Ambiance différente au menu, sur le campus, la nuit, en duel…',pct(o.mus,.6))}
+   ${row('sfx','🔊 Bruitages','Cartes, attaques, boosters, pas, dialogues…',pct(o.sfx,.8))}
+   ${row('mute','🔇 Tout couper','Silence complet (aussi dans le téléphone)',!!S.mute)}
    <h4>Jeu</h4>
    ${row('speed','Vitesse des duels','Accélère les animations de l’adversaire',(SPEEDS[o.speed||0]||SPEEDS[0])[0])}
    ${row('guide','Guide d’objectif','Colonne de lumière + flèche vers ta destination',s.guide!==0)}
@@ -37,6 +42,8 @@ function openOptions(){const o=O(),s=stS();
    <div class="acts"><button class="btn pri" data-x>Fermer</button></div></div>`);
   document.querySelectorAll('#modal [data-op]').forEach(b=>b.onclick=()=>{const k=b.dataset.op,o=O(),s=stS();
     if(k==='speed')o.speed=((o.speed||0)+1)%SPEEDS.length;
+    else if(k==='mus'||k==='sfx'){const L=[0,.2,.4,.6,.8,1];const cur=o[k]===undefined?(k==='mus'?.6:.8):o[k];o[k]=L[(L.findIndex(x=>Math.abs(x-cur)<.01)+1)%L.length];if(window.AUDIO){AUDIO.applyVolumes();if(k==='sfx')setTimeout(()=>sfx('card',1),50)}}
+    else if(k==='mute'){S.mute=!S.mute;window.AUDIO&&AUDIO.applyVolumes()}
     else if(k==='guide')s.guide=s.guide===0?1:0;
     else if(k==='amb')s.amb=(s.amb??1)===0?1:0;
     else if(k==='photo'){closeModal();photoMode(true);return}
