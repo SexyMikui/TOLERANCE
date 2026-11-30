@@ -1,0 +1,50 @@
+# Tolérance Zéro
+
+Jeu d'horreur asymétrique en 3D (1 tueur contre 4 survivants) qui se déroule dans l'atelier GMP de l'IUT de Nantes, après la fermeture. Il se joue dans le navigateur, sans installation.
+
+## Lancer le jeu
+
+Ouvrir `tolerance-zero/index.html` dans Chrome, Edge ou Firefox (un double-clic suffit, tout est en local). Sur un site (GitHub Pages par exemple), l'adresse est `…/tolerance-zero/`.
+
+## Le principe
+
+- **Étudiants (survivants)** : usiner 5 pièces conformes sur les 7 postes de l'atelier (tour CN, centre d'usinage 5 axes, tour et fraiseuse conventionnels, MMT, scie à ruban, poste de soudure). Les portes sectionnelles sont alors alimentées : il faut en ouvrir une et fuir.
+- **L'Opérateur (tueur)** : un ancien opérateur qui n'a jamais quitté son poste. Il porte un masque de soudeur fêlé, son avant-bras a été remplacé par un mandrin muni d'un foret, et il traîne une clé de mandrin géante. Il ramasse les étudiants à terre et les **bride dans des étaux géants**. Un étudiant bridé trois fois, ou resté trop longtemps dans l'étau, est **mis au rebut**.
+
+### Le kit de l'Opérateur
+| Commande | Pouvoir |
+|---|---|
+| Clic gauche | Coup de foret |
+| Clic droit maintenu | **Avance rapide G00** : charge, puis fonce en ligne droite. Met à terre d'un coup, mais il est étourdi s'il percute un mur |
+| `F` | **Gerbe de copeaux** brûlants : blesse à distance dans un cône |
+| `E` | Ramasser, brider, détruire un panneau d'outils, saboter une machine, fouiller une armoire |
+| Passif | Les traces d'huile des étudiants qui courent apparaissent en orange, et un test de cote raté révèle l'étudiant |
+| Passif | **Cadence infernale** : une poursuite qui s'éternise le rend plus rapide |
+
+### Les étudiants
+| Commande | Action |
+|---|---|
+| `ZQSD` / `WASD`, souris | Se déplacer, caméra |
+| `Maj` / `C` | Courir / s'accroupir |
+| `E` maintenu | Usiner, soigner ou relever, desserrer un étau, ouvrir une porte, se cacher dans une armoire |
+| `Espace` | Enjamber un établi, faire tomber un panneau d'outils (assomme l'Opérateur), valider le **test de cote** (l'aiguille du comparateur doit s'arrêter dans la zone de tolérance) |
+
+Chaque étudiant a un atout : Léa enjambe plus vite, Hugo usine plus vite, Inès a des tests de cote plus faciles et Mathis soigne plus vite.
+
+## Technique
+
+- Three.js r128 (fourni dans `lib/`, licence MIT), post-traitement (bloom, vignette, grain, aberration chromatique) et ombres dynamiques.
+- Aucun fichier externe : les modèles, les textures (béton, peinture machine écaillée, rouille, écrans CN…) et tous les sons (Web Audio : battement de cœur, poursuite, machines, sirène) sont générés par le code.
+- Les IA (étudiants et Opérateur) utilisent un A* sur une grille de navigation, des lignes de vue, le bruit et les traces.
+- Trois niveaux de graphismes (Bas / Moyens / Élevés) et trois difficultés.
+
+| Fichier | Rôle |
+|---|---|
+| `js/map.js` | Atelier, collisions, navigation |
+| `js/characters.js` | Modèles et animations procédurales |
+| `js/game.js` | Règles, contrôles, caméra |
+| `js/ai.js` | IA |
+| `js/audio.js` | Sons |
+| `js/fx.js` | Particules et post-traitement |
+| `js/hud.js` | Interface en jeu |
+| `js/main.js` | Menus |

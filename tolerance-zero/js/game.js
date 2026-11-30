@@ -187,14 +187,14 @@
       const skin = new THREE.MeshStandardMaterial({ color: 0x8c8a7e, roughness: 0.7 });
       const blood = new THREE.MeshStandardMaterial({ color: 0x3a0505, roughness: 0.3 });
       const right = new THREE.Group();
-      right.position.set(0.32, -0.34, -0.35);
+      right.position.set(0.34, -0.36, -0.45);
       vm.add(right);
       const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, 0.5, 14), dark);
       fore.rotation.x = Math.PI / 2;
       fore.position.z = 0.15;
       right.add(fore);
-      const motor = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.2), rust);
-      motor.position.set(0, 0.07, 0.2);
+      const motor = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 0.16), rust);
+      motor.position.set(0.02, 0.07, 0.22);
       right.add(motor);
       const chuck = new THREE.Group();
       chuck.position.z = -0.12;
@@ -232,20 +232,7 @@
       const left = new THREE.Group();
       left.position.set(-0.36, -0.42, -0.42);
       vm.add(left);
-      const la = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.5, 10), skin);
-      la.rotation.x = Math.PI / 2.3;
-      la.position.z = 0.15;
-      left.add(la);
-      const lh = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), skin);
-      lh.scale.set(1, 0.7, 1.4);
-      lh.position.set(0, 0.04, -0.1);
-      left.add(lh);
-      for (let i = 0; i < 4; i++) {
-        const f = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.003, 0.17, 5), skin);
-        f.rotation.x = Math.PI / 2.1;
-        f.position.set(-0.035 + i * 0.023, 0.05, -0.22);
-        left.add(f);
-      }
+      vm.scale.setScalar(0.85);
       vm.traverse((o) => { if (o.isMesh) { o.renderOrder = 10; } });
       this.camera.add(vm);
       const vl = new THREE.PointLight(0xffd0a0, 0.4, 1.5, 2);
@@ -363,7 +350,7 @@
       let mx = fx * fwd + rx * str, mz = fz * fwd + rz * str;
       const ml = Math.hypot(mx, mz);
       if (ml > 0) { mx /= ml; mz /= ml; }
-      p.crouch = !!(K.ControlLeft || K.KeyC);
+      p.crouch = !!K.KeyC;
       p.run = !!(K.ShiftLeft || K.ShiftRight) && !p.crouch;
 
       if (p.state === 'carried') {
@@ -1393,8 +1380,8 @@
         const vm = this.vm;
         vm.spin += dt * drillRate * 1.2;
         vm.chuck.rotation.z = vm.spin;
-        let tz = -0.35, ty = -0.34, rx = 0;
-        if (k.state === 'attack') { const a = k.atkT / 0.6; const th = a < 0.35 ? a / 0.35 : 1 - (a - 0.35) / 0.65; tz = -0.35 - th * 0.45; ty = -0.3 + th * 0.08; }
+        let tz = -0.45, ty = -0.36, rx = 0;
+        if (k.state === 'attack') { const a = k.atkT / 0.6; const th = a < 0.35 ? a / 0.35 : 1 - (a - 0.35) / 0.65; tz = -0.45 - th * 0.4; ty = -0.32 + th * 0.08; }
         if (k.state === 'charge') { tz = -0.5; ty = -0.25 + Math.sin(this.time * 60) * 0.006; }
         if (k.state === 'dash') { tz = -0.62; ty = -0.24 + Math.sin(this.time * 70) * 0.01; }
         if (k.state === 'act' && (k.act.type === 'break' || k.act.type === 'kick')) { tz = -0.5 + Math.sin(this.time * 14) * 0.15; }
