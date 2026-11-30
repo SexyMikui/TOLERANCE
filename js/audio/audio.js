@@ -155,6 +155,7 @@ setInterval(()=>{try{schedule()}catch(e){}},60);
 
 /* ---------- choix de l'ambiance selon l'écran ---------- */
 function pickTheme(){
+  if(window.INTRO_ON)return 'night';
   const on=id=>!!document.querySelector('#'+id+'.on');
   if(on('game')&&typeof G!=='undefined'&&G){const o=G.opp||{};return o.boss||o.story==='cheffe'||o.k===2||(o.story||'').startsWith('tour')?'boss':'duel'}
   if(on('story')&&typeof ST!=='undefined'&&ST){if((typeof T3!=='undefined'&&T3&&T3.fight)||ST.map==='mrc')return 'fight';

@@ -21,7 +21,7 @@ function targetIds(){
     if(step.npc)return[step.npc];if(step.any)return step.any.filter(x=>!(st.got||[]).includes(x));return[]};
   const tq=QS.find(q=>q.id===s.track&&qs[q.id]&&!qs[q.id].done);if(tq)return{ids:fromStep(tq),why:tq.n};
   if(!s.intro)return{ids:['deleg'],why:'La rentrée'};
-  if(piecesFound()<4)return{ids:['tech','cao','lean','maths'].filter(k=>!s.won[k]),why:'Pièces du puzzle'};
+  if(piecesFound()<4)return{ids:['tech','cao','lean','maths'].filter(k=>!s.won[k]),why:'Épreuves de la rentrée'};
   if(!s.won.cheffe)return{ids:['cheffe'],why:'Le duel de la direction'};
   for(const id of (window.MAIN_CHAIN||['nuit','audit','diplome'])){const q=QS.find(x=>x.id===id);if(!q)continue;
     if(!qs[id]&&(!q.req||q.req(s)))return{ids:[q.giver||'cheffe'],why:q.n};
@@ -69,7 +69,7 @@ function hud(){let el=document.getElementById('gdHud');if(el)return el;el=docume
 function tick(dt){
   if(!T3||!T3.active||!ST){if(G2.b)G2.b.visible=false;return}
   const el=hud();G2.t-=dt;if(G2.t<=0){G2.t=.5;try{G2.target=resolve()}catch(e){G2.target=null}}
-  const on=guideOn()&&!T3.fight&&!ST.dlg;const tp=on?targetPos(G2.target):null;const b=beacon();
+  const on=guideOn()&&!T3.fight&&!ST.dlg&&!window.INTRO_ON;const tp=on?targetPos(G2.target):null;const b=beacon();
   el.classList.toggle('off',!tp);
   if(!b)return;b.visible=!!tp;if(!tp)return;
   const y=typeof heightAt==='function'?heightAt(tp.x,tp.z):0;b.position.set(tp.x,y,tp.z);
@@ -97,10 +97,10 @@ function openWhatNow(){const o=curObjective(),best=resolve();let how='';
 function storyChapters(){const s=stS(),qs=qsS(),won=s.won||{},n=piecesFound();
   const qd=id=>qs[id]&&qs[id].done;
   return[
-   {t:'Prologue · La rentrée',done:!!s.intro,txt:'Septembre, campus de la Fleuriaye à Carquefou. Tu fais ta rentrée en BUT Génie Mécanique et Productique à l’IUT de Nantes. Demain, c’est l’Animation Puzzle de la promo… mais les quatre pièces maîtresses du puzzle ont disparu. Eliott Bureau, le délégué, te met sur la piste : ce sont les profs qui les ont.'},
-   {t:'Chapitre 1 · Les quatre pièces',done:n>=4,prog:`${n}/4`,txt:'Chaque prof garde une pièce et ne la rend qu’à quelqu’un capable de le battre aux cartes. Pièce A : le technicien d’atelier (Grégoire Beau). Pièce B : Sébastien Le Loch en salle CAO. Pièce C : Tony Maurin en salle d’organisation. Pièce D : Isabelle Nicolleau en maths. Tous sont dans le département GMP.',lock:!s.intro},
-   {t:'Chapitre 2 · Le duel de la direction',done:!!won.cheffe,txt:'Avec les quatre pièces, il reste à convaincre Pierre Malige, le chef du département. Il ne rend pas le puzzle sans un dernier duel, avec son deck le plus solide.',lock:n<4},
-   {t:'Chapitre 3 · La nuit à la halle',done:qd('nuit'),txt:'Le puzzle est sauvé… mais cette nuit, la Bellotti s’est arrêtée en plein cycle : broche bloquée, alarme, pièce à moitié usinée. À trois semaines de l’audit, le technicien a besoin de toi pour comprendre ce qui s’est passé.',lock:!won.cheffe},
+   {t:'Prologue · La rentrée',done:!!s.intro,txt:'Septembre, campus de la Fleuriaye à Carquefou. Tu fais ta rentrée en BUT Génie Mécanique et Productique à l’IUT de Nantes. Mais l’ambiance est tendue : la halle technologique, le cœur du département, est menacée par un audit. Eliott Bureau, le délégué, t’explique la tradition : avant tout, il faut passer les épreuves de la rentrée.'},
+   {t:'Chapitre 1 · Les épreuves de la rentrée',done:n>=4,prog:`${n}/4`,txt:'Quatre profs te défient aux cartes, et chacun remet une pièce gravée à ceux qui le battent. Épreuve A : le technicien d’atelier (Grégoire Beau). B : Sébastien Le Loch en salle CAO. C : Tony Maurin en salle d’organisation. D : Isabelle Nicolleau en maths. Tous sont dans le département GMP.',lock:!s.intro},
+   {t:'Chapitre 2 · Le duel de la direction',done:!!won.cheffe,txt:'La dernière épreuve : Pierre Malige, le chef du département. Il cherche des étudiants solides pour défendre la halle face à l’audit, et il joue avec son deck le plus solide.',lock:n<4},
+   {t:'Chapitre 3 · La nuit à la halle',done:qd('nuit'),txt:'Tu as passé les épreuves… mais cette nuit, la Bellotti s’est arrêtée en plein cycle : broche bloquée, alarme, pièce à moitié usinée. À trois semaines de l’audit, le technicien a besoin de toi pour comprendre ce qui s’est passé.',lock:!won.cheffe},
    {t:'Chapitre 4 · L’audit',done:qd('audit'),txt:'Hélène Verdier, du cabinet Optimax, attend dans le hall. Elle doit décider si la halle technologique coûte trop cher. Elle ne connaît pas l’usinage, mais elle connaît les chiffres : à toi de la convaincre.',lock:!qd('nuit')},
    {t:'Saison 2 · Le Grand Prix des IUT',done:qd('s2c8'),prog:(window.S2_IDS?S2_IDS.filter(qd).length+'/'+S2_IDS.length:''),txt:'Pierre Malige inscrit le département au Grand Prix des IUT. Monte une équipe, écris le cahier des charges, conçois la Fleuriaye-01, usine ses pièces, trouve 2 000 € de sponsors, fais-la homologuer… et découvre qui a saboté la voiture la veille de la course face à Saint-Nazaire.',lock:!qd('audit')},
    {t:'Chapitre 5 · Le diplôme',done:qd('diplome'),txt:'La dernière ligne droite : pour valider ton BUT GMP, termine au moins six quêtes du département et bats au moins dix enseignants en duel.',lock:!qd('s2c8')},
@@ -141,7 +141,8 @@ function openStoryBook(){const ch=storyChapters();const cur=ch.findIndex(c=>!c.d
      <dt>🎟 Tickets RU</dt><dd>La monnaie du jeu : gagne des duels et des quêtes.</dd>
     </dl>
    </div>
-   <div class="acts"><button class="btn pri" data-x>Fermer</button></div></div>`);
+   <div class="acts"><button class="btn" id="gbIntro">🎬 Revoir l’introduction</button><button class="btn pri" data-x>Fermer</button></div></div>`);
+  {const bi=document.getElementById('gbIntro');if(bi)bi.onclick=()=>{closeModal();if(!document.querySelector('#story.on'))go('story');setTimeout(()=>window.INTRO&&INTRO.play(),document.querySelector('#story.on')?200:3000)}}
   document.querySelectorAll('#modal [data-gt]').forEach(b=>b.onclick=()=>{document.querySelectorAll('#modal [data-gt]').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('#modal [data-gp]').forEach(p=>p.hidden=p.dataset.gp!==b.dataset.gt)})}
 window.openStoryBook=openStoryBook;window.openWhatNow=openWhatNow;G2.resolve=resolve;G2.route=route;
 
@@ -152,7 +153,7 @@ const TUTO=[
  ['#phBtn','📱 Ton téléphone','Touche T : ouvre tes boosters (10 gratuits !), règle ton deck, lis ton journal.'],
  ['#gdStory','📖 L’histoire','Un résumé de l’aventure, les commandes et le vocabulaire du jeu.'],
 ];
-function maybeTutorial(){try{const s=stS();if(s.tuto70||!document.querySelector('#story.on')||document.querySelector('#modal.on')||document.querySelector('#cine.on'))return;s.tuto70=1;save();showTuto(0)}catch(e){}}
+function maybeTutorial(){try{const s=stS();if(s.tuto70||window.INTRO_ON||!document.querySelector('#story.on')||document.querySelector('#modal.on')||document.querySelector('#cine.on'))return;s.tuto70=1;save();showTuto(0)}catch(e){}}
 function showTuto(i){document.querySelectorAll('.gd-tip').forEach(e=>e.remove());if(i>=TUTO.length)return;const [sel,h,t]=TUTO[i];const tg=document.querySelector(sel);
   if(!tg||!tg.offsetParent){showTuto(i+1);return}
   const r=tg.getBoundingClientRect();const d=document.createElement('div');d.className='gd-tip';

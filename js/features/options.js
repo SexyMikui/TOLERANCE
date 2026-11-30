@@ -37,6 +37,7 @@ function openOptions(){const o=O(),s=stS();
    ${row('heads','🗿 Têtes géantes','Tout le monde a une grosse tête',!!o.heads)}
    ${row('holo','✨ Cartes holographiques','Un reflet arc-en-ciel sur toutes les cartes',!!o.holo)}
    <h4>Aide</h4>
+   ${row('intro','🎬 Revoir l’introduction','La cinématique qui présente l’histoire','Lancer')}
    ${row('tuto','Revoir le tutoriel','Les bulles d’explication du campus','Lancer')}
    ${row('book','L’histoire jusqu’ici','Résumé, commandes et lexique','Ouvrir')}
    <div class="acts"><button class="btn pri" data-x>Fermer</button></div></div>`);
@@ -48,6 +49,7 @@ function openOptions(){const o=O(),s=stS();
     else if(k==='amb')s.amb=(s.amb??1)===0?1:0;
     else if(k==='photo'){closeModal();photoMode(true);return}
     else if(k==='tuto'){closeModal();if(!document.querySelector('#story.on'))go('story');setTimeout(()=>window.replayTutorial&&replayTutorial(),900);return}
+    else if(k==='intro'){closeModal();const on=!!document.querySelector('#story.on');if(!on)go('story');setTimeout(()=>window.INTRO&&INTRO.play(),on?200:3000);return}
     else if(k==='book'){window.openStoryBook&&openStoryBook();return}
     else o[k]=!o[k];
     save();apply();openOptions()})}
