@@ -7,7 +7,7 @@
   const SPEED = { walk: 2.26, run: 4.0, crouch: 1.13, crawl: 0.7, killer: 4.6, carry: 4.1, dash: 10.5 };
   const R_S = 0.32, R_K = 0.42;
   const TERROR = 24;
-  const CLAMP_STAGE = 70;
+  const CLAMP_STAGE = 80;
   const MACHINES_NEEDED = 5;
 
   class Survivor {
@@ -508,11 +508,9 @@
       this.noise(p.x, p.z, 1.2, s);
       // étourdissement du tueur
       const k = this.killer, c = p.col;
-      if (k.x > c.minX - 0.7 && k.x < c.maxX + 0.7 && k.z > c.minZ - 0.7 && k.z < c.maxZ + 0.7) {
-        this.stunKiller(1.8);
-        s.score.audace += 300;
-        this.msg(`${s.def.name} a assommé l'Opérateur !`, 'good');
-      }
+      p.dropper = s;
+      p.stunDone = false;
+      this.palletStun(p);
       c.active = true;
       // pousse les entités hors du panneau
       for (const e of [...this.survivors, k]) {
@@ -521,6 +519,21 @@
           if (p.axis === 'z') e.z = e === s ? (Math.cos(s.yaw) > 0 ? c.maxZ + 0.35 : c.minZ - 0.35) : (e.z < p.z ? c.minZ - 0.45 : c.maxZ + 0.45);
           else e.x = e === s ? (Math.sin(s.yaw) > 0 ? c.maxX + 0.35 : c.minX - 0.35) : (e.x < p.x ? c.minX - 0.45 : c.maxX + 0.45);
         }
+      }
+    }
+
+    /* l'Opérateur pris sous le panneau pendant sa chute ? */
+    palletStun(p) {
+      if (p.stunDone) return;
+      const k = this.killer, c = p.col, m = 0.55;
+      if (k.state === 'stun') return;
+      if (k.x > c.minX - m && k.x < c.maxX + m && k.z > c.minZ - m && k.z < c.maxZ + m) {
+        p.stunDone = true;
+        this.stunKiller(2.0);
+        // il est repoussé du côté d'où il venait
+        if (p.axis === 'z') k.z = k.z < p.z ? c.minZ - 0.5 : c.maxZ + 0.5; else k.x = k.x < p.x ? c.minX - 0.5 : c.maxX + 0.5;
+        this.fx.sparks(p.x, 1.0, p.z, 25, false);
+        if (p.dropper) { p.dropper.score.audace += 300; this.msg(`${p.dropper.def.name} a assommé l'Opérateur !`, 'good'); }
       }
     }
 
@@ -595,7 +608,7 @@
 
       if (k.state === 'normal') {
         if (this.hit('attack')) this.killerAttack(k);
-        else if (this.down('g00') && k.g00CD <= 0 && !k.carrying) { k.state = 'charge'; k.chargeT = 0; k.drillLoop = A().loop('drill'); }
+        else if (this.down('g00') && k.g00CD <= 0 && !k.carrying) { k.state = 'charge'; k.chargeT = 0; k.chargeId = (k.chargeId || 0) + 1; k.drillLoop = A().loop('drill'); }
         else if (this.hit('chips') && k.chipCD <= 0 && !k.carrying) this.killerThrow(k);
         else {
           const ctx = this.killerContext(k);
@@ -828,7 +841,7 @@
       else { k.chaseLost = (k.chaseLost || 0) + dt; if (k.chaseLost > 5) k.chaseTime = 0; }
       k.rage = Math.min(3, Math.floor((k.chaseTime || 0) / 15));
       if (k.state === 'normal') sp *= 1 + k.rage * 0.05;
-      if (!k.isPlayer) sp *= [0.9, 0.96, 1.0][this.diff];
+      if (!k.isPlayer) sp *= [0.86, 0.9, 0.98][this.diff];
       let mx = k.moveX, mz = k.moveZ;
       switch (k.state) {
         case 'stun':
@@ -1176,6 +1189,26 @@
           this.msg("L'atelier s'est refermé.", 'dead');
         }
       }
+      // dernier étudiant debout, ou minuit passé : les portes s'alimentent d'elles-mêmes
+      const left = this.survivors.filter((s) => s.alive);
+      if (!this.over && !this.powered && this.time > 600 && left.length > 1) {
+        this.powered = true;
+        for (const d of W.doors) d.powered = true;
+        for (const mm of W.machines) if (!mm.done) mm.dead = true;
+        A().play('powerOn');
+        this.siren = A().loop('siren');
+        if (this.collapseT == null) this.collapseT = 150;
+        this.hud.bigText("Minuit<br><small>L'alimentation de secours ouvre les portes… pour un temps</small>", 4000);
+      }
+      if (!this.over && !this.powered && left.length === 1 && this.survivors.length > 1) {
+        this.powered = true;
+        for (const d of W.doors) d.powered = true;
+        for (const mm of W.machines) if (!mm.done) mm.dead = true;
+        A().play('powerOn');
+        this.siren = A().loop('siren');
+        if (this.collapseT == null) this.collapseT = 150;
+        this.hud.bigText(`Dernier étudiant : ${left[0].def.name}<br><small>Les portes s'alimentent… l'atelier va se refermer</small>`, 4000);
+      }
       // fin de partie
       if (!this.over && this.survivors.every((s) => !s.alive)) {
         this.over = true;
@@ -1298,6 +1331,7 @@
         if (p.state === 'falling') {
           p.anim += dt / 0.35;
           const t = Math.min(1, p.anim);
+          this.palletStun(p);
           p.board.rotation.z = TZ.lerp(0.06, 1.13, t * t);
           if (t >= 1) { p.state = 'down'; this.fx.smoke(p.x, 0.3, p.z, 6); this.shake = Math.max(this.shake, this.mode === 'survivor' && TZ.dist(p.x, p.z, this.player.x, this.player.z) < 6 ? 0.2 : 0); }
         }

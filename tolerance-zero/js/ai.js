@@ -62,7 +62,7 @@
       const kChasingMe = k.ai ? (k.ai.mode === 'chase' && k.ai.target === s) : (seesK && dK < 14 && facingMe);
       const direct = (kChasingMe && dK < 20) || s.hasteT > 0 || dK < 4.5;
       const threat = s.state !== 'down' && (direct || (seesK && dK < 15 && facingMe) || (dK < 9 && facingMe));
-      if (threat) this.fleeT = Math.max(this.fleeT, direct ? 4 + Math.random() * 3 : 2 + Math.random() * 2);
+      if (threat) { if (this.fleeT <= 0) this.fleeId = (this.fleeId || 0) + 1; this.fleeT = Math.max(this.fleeT, direct ? 4 + Math.random() * 3 : 2 + Math.random() * 2); }
       if (this.fleeT > 0) this.fleeT -= dt * (seesK && kChasingMe ? 0.3 : 1);
       this.fleeing = this.fleeT > 0 && s.state !== 'down';
       s.run = true;
@@ -211,7 +211,9 @@
         const fx = Math.sin(k.yaw), fz = Math.cos(k.yaw);
         const side = ((s.x - k.x) * -fz + (s.z - k.z) * fx) >= 0 ? 1 : -1;
         const ox = -fz * side, oz = fx * side;
-        if (W.walkable(s.x + ox * 1.5, s.z + oz * 1.5, 's') && Math.random() < 0.85) { s.moveX = ox; s.moveZ = oz; this.path = null; return; }
+        // une seule décision par charge : esquiver ou paniquer tout droit
+        if (this.dodgeFor !== k.chargeId) { this.dodgeFor = k.chargeId; this.dodging = Math.random() < [0.4, 0.55, 0.7][g.diff]; }
+        if (this.dodging && W.walkable(s.x + ox * 1.5, s.z + oz * 1.5, 's')) { s.moveX = ox; s.moveZ = oz; this.path = null; return; }
       }
       // panneau d'outils à faire tomber
       for (const p of W.pallets) {
@@ -219,7 +221,9 @@
         if (TZ.dist(s.x, s.z, p.x, p.z) < 1.15) {
           const dkp = TZ.dist(k.x, k.z, p.x, p.z);
           const toK = (k.x - s.x) * s.moveX + (k.z - s.z) * s.moveZ;
-          if (dkp < 5.0 && dkp > 0.9 && toK < 0) { g.dropPallet(s, p); this.path = null; return; }
+          // attendre qu'il soit tout près pour l'assommer (ou lâcher plus tôt par prudence)
+          if (this.palletWait !== p.id) { this.palletWait = p.id; this.palletDist = 1.9 + Math.random() * 2.2; }
+          if (dkp < this.palletDist && dkp > 0.6 && toK < 0) { g.dropPallet(s, p); this.path = null; return; }
         }
       }
       // boucle autour d'un obstacle bas : rester du côté opposé, enjamber quand il fait le tour
@@ -264,9 +268,18 @@
         }
       }
       // se cacher si le tueur ne nous voit plus
-      if (!seesK && dK > 8 && Math.random() < dt * 0.15) {
-        for (const l of W.lockers) {
-          if (!l.occupant && TZ.dist(s.x, s.z, l.fx, l.fz) < 4 && TZ.dist(s.x, s.z, l.fx, l.fz) < 1.0) { g.enterLocker(s, l); this.hideT = 8 + Math.random() * 10; return; }
+      if (this.hideL) {
+        const l = this.hideL;
+        if (l.occupant || seesK) this.hideL = null;
+        else if (TZ.dist(s.x, s.z, l.fx, l.fz) < 0.9) { g.enterLocker(s, l); this.hideT = 8 + Math.random() * 10; this.hideL = null; return; }
+        else { const dx = l.fx - s.x, dz = l.fz - s.z, d = Math.hypot(dx, dz); if (d < 2.5) { s.moveX = dx / d; s.moveZ = dz / d; return; } }
+      }
+      if (!seesK && dK > 7 && !this.hideL && this.hideTried !== this.fleeId) {
+        this.hideTried = this.fleeId;
+        if (Math.random() < 0.35) {
+          let best = null, bd = 7;
+          for (const l of W.lockers) { const d = TZ.dist(s.x, s.z, l.fx, l.fz); if (!l.occupant && d < bd) { bd = d; best = l; } }
+          if (best) { this.hideL = best; this.go(best.fx, best.fz); this.repathT = 3; }
         }
       }
       this.repathT -= dt;
@@ -501,10 +514,11 @@
         g.killerAttack(k);
         return;
       }
-      if (k.g00CD <= 0 && d > 7 && d < 15 && straight && aim < 0.4 && Math.random() < dt * 0.3) {
+      if (k.g00CD <= 0 && d > 6 && d < 15 && straight && aim < 0.5 && Math.random() < dt * [0.3, 0.6, 0.9][g.diff]) {
         k.yaw = ty;
         k.state = 'charge';
         k.chargeT = 0;
+        k.chargeId = (k.chargeId || 0) + 1;
         k.drillLoop = TZ.audio.loop('drill');
         return;
       }

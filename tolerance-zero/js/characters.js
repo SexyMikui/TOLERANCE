@@ -5,7 +5,7 @@
 
   const matCache = {};
   function mat(color, o) {
-    const key = color + JSON.stringify(o || {});
+    const key = color + '|' + Object.keys(o || {}).map((k) => k + ':' + (o[k] && o[k].isTexture ? o[k].uuid : String(o[k]))).join(',');
     if (!matCache[key]) matCache[key] = new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.75, metalness: 0 }, o || {}));
     return matCache[key];
   }
@@ -71,10 +71,10 @@
 
   /* ================= étudiant ================= */
   const STUDENTS = [
-    { name: 'Léa', coat: 0xe9ecef, pants: 0x2c3e5c, skin: 0xf0c8a8, hair: 0x5a3220, long: true, pitch: 1.25, shoe: 0xf2f2f2, desc: 'Option Conception — rapide pour enjamber' },
-    { name: 'Hugo', coat: 0x1d3557, pants: 0x3a3a3a, skin: 0xe8b894, hair: 0x1a1410, long: false, pitch: 0.8, shoe: 0x222222, desc: 'Bleu de travail — répare plus vite' },
-    { name: 'Inès', coat: 0xe6e6e0, pants: 0x1c1c22, skin: 0x9a6a48, hair: 0x0e0a08, long: true, pitch: 1.15, shoe: 0x8a2a2a, desc: 'Métrologue — tests de cote plus faciles' },
-    { name: 'Mathis', coat: 0x5b6b3a, pants: 0x34404a, skin: 0xf3cfb3, hair: 0xc89a4a, long: false, pitch: 0.9, shoe: 0x4a3a2a, desc: 'Alternant — soigne plus vite' }
+    { name: 'Léa', style: 'ponytail', coat: 0xeef0f2, pants: 0x2b3d5e, shirt: 0x7a2d3a, skin: 0xf2cdb0, hair: 0x6b3a22, eyes: 0x4b7a3a, accent: 0xe0452b, pitch: 1.25, shoe: 0xf4f4f4, desc: 'Option Conception — rapide pour enjamber' },
+    { name: 'Hugo', style: 'overall', coat: 0x2a4a7a, pants: 0x2a4a7a, shirt: 0x333333, skin: 0xe6b690, hair: 0x231a14, eyes: 0x4a3020, accent: 0xf26b1d, pitch: 0.8, shoe: 0x2a2a2a, desc: 'Bleu de travail — répare plus vite' },
+    { name: 'Inès', style: 'bun', coat: 0xe9e9e4, pants: 0x1e1e26, shirt: 0x2f6f6a, skin: 0xa8734f, hair: 0x140d0a, eyes: 0x2b1a10, accent: 0x8e3fd0, pitch: 1.15, shoe: 0x8a2a2a, desc: 'Métrologue — tests de cote plus faciles' },
+    { name: 'Mathis', style: 'vest', coat: 0x55663a, pants: 0x34404a, shirt: 0x444444, skin: 0xf5d2b8, hair: 0xd3a24f, eyes: 0x3a6a9a, accent: 0xb5442a, pitch: 0.9, shoe: 0x5a4430, desc: 'Alternant — soigne plus vite' }
   ];
   TZ.STUDENTS = STUDENTS;
 
@@ -94,112 +94,230 @@
     return me;
   }
 
+  /* ---- tissu procédural (trame fine + coutures) pour les vêtements des étudiants ---- */
+  let fabricTex = null;
+  function fabric() {
+    if (fabricTex) return fabricTex;
+    const S = 256, c = TZ.canvas(S), x = c.getContext('2d');
+    x.fillStyle = '#ffffff';
+    x.fillRect(0, 0, S, S);
+    const img = x.getImageData(0, 0, S, S), d = img.data;
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+      const weave = ((i + j) % 4 < 2 ? 8 : -8) + ((i % 3) === 0 ? 5 : 0) + (Math.random() - 0.5) * 14;
+      const k = (j * S + i) * 4;
+      d[k] = d[k + 1] = d[k + 2] = 225 + weave;
+    }
+    x.putImageData(img, 0, 0);
+    // salissures d'atelier (huile, poussière) vers le bas
+    for (let n = 0; n < 8; n++) {
+      const px = Math.random() * S, py = S * 0.5 + Math.random() * S * 0.5, rad = 10 + Math.random() * 24;
+      const g = x.createRadialGradient(px, py, 0, px, py, rad);
+      g.addColorStop(0, 'rgba(60,55,45,0.13)'); g.addColorStop(1, 'rgba(60,55,45,0)');
+      x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+    }
+    fabricTex = new THREE.CanvasTexture(c);
+    fabricTex.wrapS = fabricTex.wrapT = THREE.RepeatWrapping;
+    fabricTex.repeat.set(3, 3);
+    fabricTex.encoding = THREE.sRGBEncoding;
+    return fabricTex;
+  }
+  const cloth = (color, o) => mat(color, Object.assign({ map: fabric(), roughness: 0.92 }, o || {}));
+
+  /* capsule effilée (profil tourné), posée sous son pivot */
+  function capsule(r0, r1, len, m, parent, seg) {
+    const pts = [];
+    const n = 6;
+    for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI / 2; pts.push([Math.sin(a) * r1, -len + r1 - Math.cos(a) * r1]); }
+    for (let i = n; i >= 0; i--) { const a = (i / n) * Math.PI / 2; pts.push([Math.sin(a) * r0, -r0 + Math.cos(a) * r0]); }
+    const g = new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), seg || 14);
+    g.computeVertexNormals();
+    return mesh(g, m, 0, 0, 0, parent);
+  }
+
   TZ.makeStudent = function (def) {
     const root = new THREE.Group();
     const body = group(0, 0, 0, root);
-    const hips = group(0, 0.95, 0, body);
-    const coatM = mat(def.coat, { roughness: 0.85, side: THREE.DoubleSide });
-    const pantsM = mat(def.pants, { roughness: 0.9 });
-    const skinM = mat(def.skin, { roughness: 0.55 });
-    const hairM = mat(def.hair, { roughness: 0.75 });
-    const shoeM = mat(def.shoe, { roughness: 0.6 });
-    const soleM = mat(0x1a1a1a, { roughness: 0.9 });
-    const shirtM = mat(def.coat === 0x1d3557 ? 0x2a2a2a : 0x3b4a5c, { roughness: 0.9 });
+    const hips = group(0, 0.92, 0, body);
+    const st = def.style;
+    const coatM = cloth(def.coat, { side: THREE.DoubleSide });
+    const pantsM = cloth(def.pants);
+    const skinM = mat(def.skin, { roughness: 0.48 });
+    const hairM = mat(def.hair, { roughness: 0.55, metalness: 0.05 });
+    const shoeM = mat(def.shoe, { roughness: 0.5 });
+    const soleM = mat(0xe8e4dc, { roughness: 0.7 });
+    const darkM = mat(0x1b1c1f, { roughness: 0.6 });
+    const accM = mat(def.accent, { roughness: 0.45 });
+    const metalM = mat(0xc9ccd0, { roughness: 0.25, metalness: 0.9 });
+    const isOverall = st === 'overall';
 
     // bassin
-    mesh(lathe([[0.0, -0.1], [0.15, -0.09], [0.17, 0.0], [0.16, 0.08], [0.0, 0.1]], 0.68, 14), pantsM, 0, -0.02, 0, hips);
+    mesh(lathe([[0.0, -0.11], [0.13, -0.1], [0.15, -0.02], [0.145, 0.07], [0.0, 0.09]], 0.62, 18), pantsM, 0, -0.02, 0, hips);
     const legs = [];
     for (const s of [-1, 1]) {
-      const hip = group(s * 0.09, -0.06, 0, hips);
-      limb(0.072, 0.055, 0.44, pantsM, hip, 12);
-      const knee = group(0, -0.44, 0, hip);
-      mesh(new THREE.SphereGeometry(0.056, 10, 8), pantsM, 0, 0, 0, knee);
-      limb(0.055, 0.042, 0.41, pantsM, knee, 12);
-      const shoe = mesh(R(0.105, 0.085, 0.26, 12), shoeM, 0, -0.43, 0.045, knee);
-      mesh(B(0.1, 0.025, 0.25), soleM, 0, -0.475, 0.045, knee);
-      shoe.userData.foot = true;
+      const hip = group(s * 0.088, -0.06, 0, hips);
+      capsule(0.07, 0.056, 0.45, pantsM, hip);
+      const knee = group(0, -0.43, 0, hip);
+      capsule(0.057, 0.045, 0.42, pantsM, knee);
+      // pli du pantalon sur la chaussure
+      mesh(new THREE.TorusGeometry(0.047, 0.012, 6, 16), pantsM, 0, -0.39, 0, knee).rotation.x = Math.PI / 2;
+      // basket : empeigne arrondie, semelle épaisse, lacets
+      const shoe = group(0, -0.44, 0.035, knee);
+      mesh(R(0.11, 0.09, 0.25, 16), shoeM, 0, 0.012, 0.005, shoe);
+      const sole = mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.035, 18), soleM, 0, -0.03, 0.005, shoe);
+      sole.scale.set(1, 1, 2.25);
+      for (let i = 0; i < 3; i++) mesh(B(0.05, 0.008, 0.012), darkM, 0, 0.055 - i * 0.004, 0.035 + i * 0.025, shoe).rotation.x = -0.5;
+      mesh(B(0.012, 0.02, 0.09), accM, s * 0.053, 0.0, -0.02, shoe); // bande latérale
       legs.push({ hip, knee });
     }
-    const torso = group(0, 0.02, 0, hips);
-    // blouse : buste tourné
-    mesh(lathe([[0.18, -0.14], [0.175, 0.0], [0.17, 0.12], [0.19, 0.3], [0.2, 0.42], [0.185, 0.5], [0.13, 0.57], [0.06, 0.6], [0.0, 0.61]], 0.62, 18), coatM, 0, 0, 0, torso);
-    // ouverture de la blouse (t-shirt) + col
-    mesh(B(0.09, 0.42, 0.02), shirtM, 0, 0.25, 0.118, torso);
-    for (const s of [-1, 1]) {
-      const lap = mesh(B(0.07, 0.2, 0.015), coatM, s * 0.06, 0.48, 0.115, torso);
-      lap.rotation.z = s * 0.35;
-      lap.rotation.x = -0.15;
-    }
-    mesh(B(0.012, 0.012, 0.012), mat(0xcccccc, { metalness: 0.8, roughness: 0.3 }), 0.05, 0.3, 0.125, torso);
-    mesh(B(0.012, 0.012, 0.012), mat(0xcccccc, { metalness: 0.8, roughness: 0.3 }), 0.05, 0.15, 0.125, torso);
-    // poche poitrine + stylo + badge
-    mesh(B(0.08, 0.08, 0.01), coatM, -0.1, 0.35, 0.113, torso);
-    mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.09, 6), mat(0x1144cc), -0.08, 0.39, 0.118, torso);
-    mesh(B(0.06, 0.045, 0.008), mat(0xf26b1d), 0.11, 0.38, 0.118, torso);
-    // pans de la blouse (suivent les jambes)
-    const flaps = {};
-    if (def.coat !== 0x1d3557) {
-      flaps.fl = group(0.0, -0.12, 0, torso);
-      flap(0.18, 0.205, 0.36, -0.05, 1.45, coatM, flaps.fl, 0.62);
-      flaps.fr = group(0.0, -0.12, 0, torso);
-      flap(0.18, 0.205, 0.36, -1.4, 1.45, coatM, flaps.fr, 0.62);
-      flaps.bk = group(0.0, -0.12, 0, torso);
-      flap(0.18, 0.21, 0.4, Math.PI * 0.5 - 0.15, Math.PI + 0.3, coatM, flaps.bk, 0.62);
-    } else {
-      // bleu de travail : ceinture
-      mesh(lathe([[0.18, -0.16], [0.18, -0.1], [0.0, -0.09]], 0.64, 14), mat(0x111111), 0, 0, 0, torso);
-    }
-    // tête
-    const neckG = group(0, 0.6, 0.0, torso);
-    limb(0.045, 0.05, 0.09, skinM, neckG, 10).position.y = 0.09;
-    const head = group(0, 0.66, 0.01, torso);
-    mesh(R(0.19, 0.235, 0.215, 18), skinM, 0, 0.12, 0, head);
-    mesh(R(0.14, 0.09, 0.14, 12), skinM, 0, 0.03, 0.03, head); // mâchoire
-    mesh(new THREE.ConeGeometry(0.018, 0.05, 6), skinM, 0, 0.1, 0.112, head).rotation.x = Math.PI / 2;
-    for (const s of [-1, 1]) {
-      mesh(R(0.03, 0.05, 0.02, 8), skinM, s * 0.097, 0.11, 0, head);
-      mesh(new THREE.SphereGeometry(0.016, 10, 8), mat(0xf4f4f0, { roughness: 0.2 }), s * 0.04, 0.135, 0.092, head);
-      mesh(new THREE.SphereGeometry(0.008, 8, 6), mat(0x241810, { roughness: 0.1 }), s * 0.04, 0.135, 0.106, head);
-      const brow = mesh(B(0.04, 0.008, 0.01), hairM, s * 0.042, 0.168, 0.1, head);
-      brow.rotation.z = s * -0.12;
-    }
-    mesh(B(0.045, 0.008, 0.01), mat(0x8a4a40), 0, 0.055, 0.104, head);
-    // cheveux
-    const cap = new THREE.SphereGeometry(0.118, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55);
-    cap.scale(1, 1.05, 1.08);
-    mesh(cap, hairM, 0, 0.14, -0.008, head);
-    if (def.long) {
-      mesh(R(0.2, 0.32, 0.12, 12), hairM, 0, 0.05, -0.07, head);
-      mesh(new THREE.CylinderGeometry(0.03, 0.015, 0.22, 8), hairM, 0, -0.04, -0.13, head).rotation.x = 0.3;
-    } else {
-      for (let i = 0; i < 6; i++) {
-        const t = mesh(new THREE.ConeGeometry(0.035, 0.07, 5), hairM, -0.06 + i * 0.025, 0.25, 0.03 + (i % 2) * 0.02, head);
-        t.rotation.x = 0.7;
-      }
-    }
-    // lunettes de protection enveloppantes
-    const lensG = new THREE.CylinderGeometry(0.112, 0.112, 0.05, 20, 1, true, -1.0, 2.0);
-    const lens = mesh(lensG, new THREE.MeshStandardMaterial({ color: 0xcfefff, transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.4, side: THREE.DoubleSide }), 0, 0.14, 0.0, head);
-    lens.castShadow = false;
-    mesh(new THREE.TorusGeometry(0.113, 0.006, 4, 24, 2.0), mat(0x222222), 0, 0.166, 0, head).rotation.set(Math.PI / 2, 0, Math.PI / 2 - 1.0);
 
+    const torso = group(0, 0.02, 0, hips);
+    // buste
+    mesh(lathe([[0.17, -0.14], [0.168, 0.0], [0.162, 0.12], [0.185, 0.3], [0.195, 0.42], [0.18, 0.5], [0.12, 0.565], [0.055, 0.595], [0.0, 0.6]], 0.64, 22), coatM, 0, 0, 0, torso);
+    if (!isOverall) {
+      // t-shirt visible dans l'encolure en V
+      const vneck = mesh(new THREE.CylinderGeometry(0.05, 0.0, 0.14, 3), mat(def.shirt, { roughness: 0.9 }), 0, 0.5, 0.108, torso);
+      vneck.rotation.set(0, Math.PI, 0); vneck.scale.z = 0.25;
+      // couture centrale de fermeture
+      mesh(B(0.006, 0.4, 0.006), mat(0xb8b8b0), 0.035, 0.22, 0.12, torso);
+      const collar = mesh(new THREE.TorusGeometry(0.085, 0.022, 8, 20, Math.PI * 1.3), coatM, 0, 0.57, -0.005, torso);
+      collar.rotation.set(Math.PI / 2 + 0.25, 0, Math.PI * 0.35 + Math.PI);
+      // boutons
+      for (let i = 0; i < 3; i++) mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.006, 10), mat(0xdedad2, { roughness: 0.3 }), 0.052, 0.32 - i * 0.13, 0.121, torso).rotation.x = Math.PI / 2;
+      // poches à rabat
+      for (const s of [-1, 1]) {
+        mesh(B(0.1, 0.09, 0.012), coatM, s * 0.105, -0.02, 0.114, torso);
+        mesh(B(0.104, 0.022, 0.016), coatM, s * 0.105, 0.03, 0.118, torso);
+      }
+      mesh(B(0.075, 0.075, 0.01), coatM, -0.1, 0.36, 0.116, torso); // poche poitrine
+      mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.1, 8), mat(0x1f4fd0, { roughness: 0.3 }), -0.08, 0.4, 0.122, torso);
+    } else {
+      // bleu de travail : bavette, bretelles, ceinture, poche à outils
+      mesh(B(0.2, 0.22, 0.016), coatM, 0, 0.32, 0.115, torso);
+      for (const s of [-1, 1]) { const b = mesh(B(0.035, 0.32, 0.014), coatM, s * 0.085, 0.42, 0.1, torso); b.rotation.x = -0.25; mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.008, 10), metalM, s * 0.085, 0.42, 0.12, torso).rotation.x = Math.PI / 2; }
+      mesh(lathe([[0.172, -0.13], [0.172, -0.06], [0.0, -0.05]], 0.66, 18), darkM, 0, 0, 0, torso);
+      mesh(B(0.05, 0.012, 0.03), metalM, 0, -0.095, 0.115, torso);
+      mesh(B(0.012, 0.13, 0.012), metalM, 0.06, 0.38, 0.125, torso).rotation.z = 0.3; // tournevis
+    }
+    // badge orange de l'IUT
+    mesh(B(0.06, 0.042, 0.006), mat(0xf26b1d, { roughness: 0.4 }), 0.11, 0.38, 0.12, torso);
+    // pans de la blouse
+    const flaps = {};
+    if (!isOverall) {
+      flaps.fl = group(0, -0.12, 0, torso);
+      flap(0.172, 0.2, 0.36, -0.04, 1.45, coatM, flaps.fl, 0.64);
+      flaps.fr = group(0, -0.12, 0, torso);
+      flap(0.172, 0.2, 0.36, -1.41, 1.45, coatM, flaps.fr, 0.64);
+      flaps.bk = group(0, -0.12, 0, torso);
+      flap(0.172, 0.205, 0.4, Math.PI * 0.5 - 0.15, Math.PI + 0.3, coatM, flaps.bk, 0.64);
+    }
+    // gilet haute visibilité (Mathis)
+    if (st === 'vest') {
+      const vestM = mat(0xc9e014, { roughness: 0.6 });
+      const v = mesh(lathe([[0.19, 0.02], [0.2, 0.3], [0.205, 0.42], [0.0, 0.43]], 0.67, 18), vestM, 0, 0, 0, torso);
+      v.scale.set(1.02, 1, 1.02);
+      const refl = mat(0xdddddd, { roughness: 0.2, metalness: 0.6, emissive: 0x444444 });
+      for (const y of [0.12, 0.28]) { const r = mesh(lathe([[0.2, y], [0.205, y + 0.035], [0.0, y + 0.036]], 0.68, 18), refl, 0, 0, 0, torso); r.scale.set(1.03, 1, 1.03); }
+    }
+
+    // ---- tête stylisée ----
+    const neckG = group(0, 0.585, 0, torso);
+    capsule(0.048, 0.05, 0.1, skinM, neckG).position.y = 0.09;
+    const head = group(0, 0.65, 0.012, torso);
+    const skull = mesh(R(0.24, 0.27, 0.245, 24), skinM, 0, 0.13, 0, head);
+    mesh(R(0.14, 0.08, 0.13, 16), skinM, 0, 0.045, 0.016, head); // menton
+    for (const s of [-1, 1]) {
+      mesh(R(0.035, 0.055, 0.025, 10), skinM, s * 0.118, 0.12, -0.005, head); // oreilles
+      // grands yeux expressifs (vus derrière les lunettes)
+      const eye = group(s * 0.048, 0.14, 0.098, head);
+      mesh(R(0.046, 0.054, 0.02, 14), mat(0xfbfaf6, { roughness: 0.15 }), 0, 0, 0, eye);
+      mesh(new THREE.SphereGeometry(0.016, 12, 10), mat(def.eyes, { roughness: 0.1 }), 0, -0.003, 0.009, eye);
+      mesh(new THREE.SphereGeometry(0.008, 8, 6), mat(0x050505, { roughness: 0.05 }), 0, -0.003, 0.017, eye);
+      const glint = mesh(new THREE.SphereGeometry(0.004, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), s * -0.006, 0.006, 0.022, eye);
+      glint.castShadow = false; glint.userData.noAura = true;
+      const brow = mesh(R(0.045, 0.011, 0.012, 8), hairM, s * 0.05, 0.188, 0.112, head);
+      brow.rotation.z = s * -0.18;
+    }
+    mesh(R(0.026, 0.034, 0.03, 10), skinM, 0, 0.1, 0.122, head); // nez
+    const mouth = mesh(R(0.034, 0.012, 0.012, 10), mat(0x5a1f1c, { roughness: 0.4 }), 0, 0.06, 0.108, head); // petite bouche inquiète
+    for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(0.018, 8, 6), mat(0xe58a7a, { roughness: 0.6, transparent: true, opacity: 0.35 }), s * 0.075, 0.085, 0.1, head).userData.noAura = true; // joues
+
+    // cheveux sculptés
+    const cap = new THREE.SphereGeometry(0.128, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.56);
+    cap.scale(1, 1.02, 1.06);
+    const hatted = st === 'overall' || st === 'vest';
+    if (!hatted) mesh(cap, hairM, 0, 0.145, -0.01, head);
+    else { mesh(R(0.25, 0.12, 0.24, 14), hairM, 0, 0.11, -0.03, head); for (const s of [-1, 1]) mesh(R(0.03, 0.07, 0.05, 8), hairM, s * 0.11, 0.14, 0.02, head); } // nuque + pattes
+    // frange : une mèche sculptée qui balaie le front
+    const fr = mesh(R(0.2, 0.06, 0.09, 16), hairM, 0.015, 0.228, 0.075, head);
+    fr.rotation.set(0.55, 0, -0.18);
+    if (st === 'ponytail') {
+      mesh(R(0.25, 0.22, 0.13, 16), hairM, 0, 0.12, -0.075, head);
+      const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.2, -0.13), new THREE.Vector3(0, 0.15, -0.21), new THREE.Vector3(0, 0.0, -0.2), new THREE.Vector3(0, -0.14, -0.16)]);
+      const tail = new THREE.TubeGeometry(curve, 16, 0.04, 10, false);
+      const tp = tail.attributes.position;
+      for (let i = 0; i < tp.count; i++) { const y = tp.getY(i); const f = 0.55 + (y + 0.14) / 0.34 * 0.45; const cz = tp.getZ(i); tp.setX(i, tp.getX(i) * f); }
+      tail.computeVertexNormals();
+      mesh(tail, hairM, 0, 0, 0, head);
+      mesh(new THREE.TorusGeometry(0.03, 0.01, 6, 12), accM, 0, 0.19, -0.155, head).rotation.x = 0.8; // chouchou
+      // casque anti-bruit autour du cou
+      const band = mesh(new THREE.TorusGeometry(0.11, 0.012, 6, 20, Math.PI), accM, 0, 0.57, -0.02, torso);
+      band.rotation.set(-0.3, 0, 0);
+      for (const s of [-1, 1]) mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.035, 16), darkM, s * 0.11, 0.56, 0.0, torso).rotation.z = Math.PI / 2;
+    } else if (st === 'overall') {
+      // casquette
+      const capG = new THREE.SphereGeometry(0.136, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5);
+      capG.scale(1.02, 0.85, 1.08);
+      mesh(capG, accM, 0, 0.175, -0.005, head);
+      mesh(new THREE.TorusGeometry(0.136, 0.008, 6, 28), mat(0x222222), 0, 0.178, -0.005, head).rotation.x = Math.PI / 2;
+      const visor = mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.012, 20, 1, false, -1.1, 2.2), accM, 0, 0.182, 0.06, head);
+      visor.scale.set(1, 1, 1.25);
+      mesh(new THREE.SphereGeometry(0.014, 8, 6), accM, 0, 0.285, 0, head);
+    } else if (st === 'bun') {
+      mesh(R(0.25, 0.2, 0.14, 16), hairM, 0, 0.1, -0.07, head);
+      mesh(new THREE.SphereGeometry(0.06, 14, 12), hairM, 0, 0.25, -0.1, head); // chignon
+      mesh(new THREE.TorusGeometry(0.045, 0.012, 8, 18), accM, 0, 0.215, -0.085, head).rotation.x = 0.9; // élastique du chignon
+      // pied à coulisse dans la poche poitrine
+      mesh(B(0.012, 0.15, 0.004), metalM, -0.115, 0.41, 0.125, torso);
+      mesh(B(0.035, 0.012, 0.004), metalM, -0.1, 0.48, 0.125, torso);
+    } else if (st === 'vest') {
+      // bonnet à revers
+      const bon = new THREE.SphereGeometry(0.137, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.55);
+      bon.scale(1, 1.2, 1.06);
+      mesh(bon, cloth(def.accent), 0, 0.165, -0.005, head);
+      mesh(new THREE.TorusGeometry(0.133, 0.026, 8, 28), cloth(def.accent), 0, 0.185, -0.005, head).rotation.x = Math.PI / 2;
+      mesh(new THREE.SphereGeometry(0.04, 10, 8), cloth(0xe8e0d0), 0, 0.33, -0.01, head); // pompon
+    }
+    // lunettes de protection enveloppantes : verre teinté + monture + élastique
+    const lensM = new THREE.MeshStandardMaterial({ color: 0x9fdcff, transparent: true, opacity: 0.32, roughness: 0.02, metalness: 0.5, side: THREE.DoubleSide, emissive: 0x0a2a3a });
+    const lens = mesh(new THREE.CylinderGeometry(0.124, 0.124, 0.062, 24, 1, true, -1.05, 2.1), lensM, 0, 0.145, 0.0, head);
+    lens.castShadow = false;
+    const frame = mat(def.accent, { roughness: 0.35 });
+    for (const y of [0.115, 0.175]) mesh(new THREE.TorusGeometry(0.125, 0.004, 5, 28, 2.1), frame, 0, y, 0, head).rotation.set(Math.PI / 2, 0, Math.PI / 2 - 1.05);
+    mesh(new THREE.TorusGeometry(0.127, 0.008, 5, 28, Math.PI * 2 - 2.1), darkM, 0, 0.145, 0, head).rotation.set(Math.PI / 2, 0, Math.PI / 2 + 1.05);
+
+    // ---- bras ----
     const arms = [];
     for (const s of [-1, 1]) {
-      const sh = group(s * 0.2, 0.49, 0, torso);
-      mesh(new THREE.SphereGeometry(0.062, 12, 10), coatM, 0, 0, 0, sh);
-      limb(0.056, 0.048, 0.29, coatM, sh, 12);
-      const el = group(0, -0.29, 0, sh);
-      mesh(new THREE.SphereGeometry(0.048, 10, 8), coatM, 0, 0, 0, el);
-      limb(0.048, 0.045, 0.24, coatM, el, 12);
-      mesh(new THREE.TorusGeometry(0.042, 0.008, 6, 14), coatM, 0, -0.24, 0, el).rotation.x = Math.PI / 2;
-      const hand = mesh(R(0.06, 0.1, 0.035, 10), skinM, 0, -0.3, 0, el);
-      mesh(R(0.02, 0.05, 0.02, 6), skinM, s * -0.03, -0.29, 0.02, el).rotation.z = s * 0.4;
+      const sh = group(s * 0.172, 0.47, 0, torso);
+      mesh(new THREE.SphereGeometry(0.054, 16, 12), coatM, 0, 0, 0, sh);
+      capsule(0.052, 0.046, 0.3, coatM, sh);
+      const el = group(0, -0.28, 0, sh);
+      capsule(0.049, 0.044, 0.25, coatM, el);
+      // manche retroussée
+      mesh(new THREE.TorusGeometry(0.044, 0.013, 8, 18), coatM, 0, -0.215, 0, el).rotation.x = Math.PI / 2;
+      // main : paume + pouce, en forme de moufle soignée
+      const hand = group(0, -0.27, 0, el);
+      capsule(0.034, 0.03, 0.03, skinM, hand); // poignet
+      mesh(R(0.07, 0.095, 0.04, 14), skinM, 0, -0.055, 0.004, hand);
+      const thumb = mesh(R(0.024, 0.055, 0.024, 10), skinM, s * -0.034, -0.04, 0.02, hand);
+      thumb.rotation.z = s * 0.5;
       arms.push({ sh, el, hand });
     }
-    const rig = { root, body, hips, torso, head, legs, arms, flaps, kind: 'student', phase: Math.random() * 6, def, height: 1.75 };
+    const rig = { root, body, hips, torso, head, legs, arms, flaps, kind: 'student', phase: Math.random() * 6, def, height: 1.72, mouth };
     addAura(rig);
     return rig;
   };
+
 
   /* ================= l'Opérateur ================= */
   function twistedDrill(len, w) {
