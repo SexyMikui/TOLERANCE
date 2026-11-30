@@ -1,0 +1,152 @@
+/* =====================================================================
+   REFONTE v70 — menus et HUD
+   Chargée après style.css : elle harmonise tout autour de l'orange GMP,
+   d'un fond « papier technique » plus calme et d'un HUD sombre et lisible.
+   ===================================================================== */
+:root{--acc:#f26b1d;--acc2:#ff9a4a;--acc-d:#c2410c;--paper:#f7f1e8;--paper2:#efe6d8;--ink:#17181c;--muted:#6f6a63;--line:#e6dccd;
+  --glass:rgba(16,17,22,.72);--glassb:rgba(255,255,255,.12);--r:14px}
+
+/* ---------- fond des écrans clairs : papier + quadrillage + une seule lueur orange ---------- */
+body{background:
+  linear-gradient(rgba(23,24,28,.045) 1px,transparent 1px) 0 0/28px 28px,
+  linear-gradient(90deg,rgba(23,24,28,.045) 1px,transparent 1px) 0 0/28px 28px,
+  radial-gradient(70vmax 50vmax at 100% -10%,rgba(242,107,29,.20),transparent 60%),
+  radial-gradient(60vmax 50vmax at -10% 110%,rgba(13,148,136,.12),transparent 60%),
+  linear-gradient(160deg,#fbf6ee,var(--paper) 55%,var(--paper2))!important;background-attachment:fixed!important}
+
+/* ---------- barres du haut (écrans clairs) ---------- */
+#play .topbar,#booster .topbar,#collection .topbar,#deck .topbar,#rules .topbar{position:sticky!important;background:rgba(251,246,238,.82)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;border-bottom:1px solid var(--line)!important;padding:12px 18px!important;align-items:center!important}
+#play .topbar h2,#booster .topbar h2,#collection .topbar h2,#deck .topbar h2,#rules .topbar h2{font:700 19px 'Space Grotesk',sans-serif;letter-spacing:-.01em;color:var(--ink)}
+#play .back,#booster .back,#collection .back,#deck .back,#rules .back{background:#fff!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:11px}
+#play .tix,#booster .tix,#collection .tix,#deck .tix{background:#fff!important;border:1px solid #fdba74!important;color:var(--acc-d)!important;font-weight:700!important}
+
+/* ---------- puces de filtre ---------- */
+.chip{background:#fff!important;color:var(--ink)!important;border:1px solid var(--line)!important;font-weight:600;transition:transform .12s,background .15s}
+.chip:hover{transform:translateY(-1px);border-color:#fdba74!important}
+.chip.on{background:linear-gradient(135deg,var(--acc2),var(--acc))!important;color:#fff!important;border-color:transparent!important;box-shadow:0 4px 14px rgba(242,107,29,.3)}
+.search{border:1px solid var(--line)!important;border-radius:12px!important;background:#fff!important;box-shadow:0 2px 0 rgba(0,0,0,.02)}
+.search:focus{outline:2px solid rgba(242,107,29,.35);outline-offset:1px}
+
+/* ---------- choix de l'adversaire ---------- */
+.opp{background:#fff!important;border:1px solid var(--line)!important;border-radius:18px!important;box-shadow:0 1px 0 rgba(0,0,0,.03),0 10px 30px rgba(60,40,20,.06);position:relative;overflow:hidden}
+.opp::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(var(--acc2),var(--acc))}
+.opp:hover{transform:translateY(-3px);box-shadow:0 16px 40px rgba(242,107,29,.16)}
+.panel{background:#fff!important;border:1px solid var(--line)!important;border-radius:16px!important}
+
+/* ---------- boutons ---------- */
+.mbox .btn,.wrap .btn,.dkbtns .btn{background:#fff!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:11px!important;font-weight:600!important}
+.mbox .btn.pri,.wrap .btn.pri{background:linear-gradient(135deg,var(--acc2),var(--acc))!important;color:#fff!important;border-color:transparent!important;box-shadow:0 6px 18px rgba(242,107,29,.32)}
+.mbox .btn:hover{filter:brightness(1.04);transform:translateY(-1px)}
+
+/* ---------- fenêtres ---------- */
+.mbox{background:#fffdf9!important;border:0!important;border-image:none!important;border-radius:20px!important;position:relative;overflow:hidden;
+  box-shadow:0 30px 80px rgba(10,8,20,.45),0 0 0 1px rgba(23,24,28,.06)!important}
+.mbox::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--acc),#e11d48 50%,#0d9488)}
+.mbox h3{letter-spacing:-.01em}
+.mbox h4{margin:16px 0 8px;font:700 11px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--acc-d)}
+.mbox kbd,.gb-keys kbd{display:inline-block;min-width:22px;padding:2px 6px;margin:0 1px;border-radius:6px;background:#f2ece2;border:1px solid #ddd2c2;border-bottom-width:2px;font:700 11px 'JetBrains Mono',monospace;color:var(--ink);text-align:center}
+
+/* ---------- options ---------- */
+.mbox.opts{width:min(520px,94vw);max-height:86vh;overflow:auto;text-align:left}
+.op-row{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:11px 12px;border-radius:12px;text-align:left;transition:background .15s}
+.op-row+.op-row{border-top:1px solid #f0e8dc}
+.op-row:hover{background:#fbf3e8}
+.op-row b{display:block;font:600 14px 'Space Grotesk',sans-serif;color:var(--ink)}
+.op-row small{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.op-row em{flex:none;font-style:normal;font:700 11px 'JetBrains Mono',monospace;padding:5px 10px;border-radius:999px;background:#eee7dc;color:#6b6259;min-width:48px;text-align:center}
+.op-row em.on{background:linear-gradient(135deg,var(--acc2),var(--acc));color:#fff}
+.op-row em.txt{background:#17181c;color:#fff}
+
+/* ---------- livre de l'histoire ---------- */
+.mbox.gbook{width:min(600px,94vw);max-height:88vh;overflow:auto;text-align:left}
+.gb-tabs{display:flex;gap:6px;margin:12px 0 10px;padding:4px;background:#f2ece2;border-radius:12px}
+.gb-tabs button{flex:1;padding:8px;border-radius:9px;font:600 13px 'Space Grotesk',sans-serif;color:var(--muted)}
+.gb-tabs button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.gb-now{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#fff4e8,#ffe6d1);border:1px solid #fdc796;margin-bottom:12px}
+.gb-now small{font:700 10px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--acc-d)}
+.gb-now b{font-size:15px}.gb-now span{font-size:13px;color:#57514a}
+.gb-ch{display:flex;gap:12px;padding:12px 4px;border-top:1px solid #f0e8dc}
+.gb-ch p{font-size:13px;line-height:1.5;color:#57514a;margin-top:3px}
+.gb-ch b{font-size:14px}.gb-ch code{font:700 11px 'JetBrains Mono',monospace;color:var(--acc-d);margin-left:4px}
+.gb-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 12px 'JetBrains Mono',monospace;background:#eee7dc;color:#7a7066}
+.gb-ch.ok .gb-n{background:#0d9488;color:#fff}
+.gb-ch.cur .gb-n{background:var(--acc);color:#fff;box-shadow:0 0 0 4px rgba(242,107,29,.2)}
+.gb-ch.cur{background:linear-gradient(90deg,rgba(242,107,29,.06),transparent);border-radius:12px}
+.gb-ch.lock{opacity:.55}
+.gb-keys{display:grid;gap:8px}
+.gb-keys>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:9px 10px;border-radius:10px;background:#faf5ee;font-size:13px}
+.gb-keys span{margin-left:auto;color:#57514a}
+.gb-lex{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:13px}
+.gb-lex dt{font-weight:700;white-space:nowrap}.gb-lex dd{color:#57514a}
+
+/* ---------- « Que faire ? » ---------- */
+.mbox.gw{width:min(460px,94vw);text-align:left}
+.gw-ic{font-size:40px}
+.gw-obj{font-size:16px;font-weight:600;margin:6px 0 10px;color:var(--ink)}
+.gw-route{padding:10px 12px;border-radius:12px;background:#f2ece2;font-size:14px}
+.gw-tips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.gw-tips>div{padding:10px;border-radius:12px;background:#faf5ee;display:flex;flex-direction:column;gap:3px}
+.gw-tips b{font-size:13px}.gw-tips span{font-size:11.5px;color:#6f6a63;line-height:1.35}
+@media(max-width:520px){.gw-tips{grid-template-columns:1fr}}
+
+/* ---------- HUD du campus : guide ---------- */
+#gdHud{position:absolute;left:58px;top:118px;z-index:7;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#gdHud .gd-dir{display:inline-flex;align-items:center;gap:9px;padding:6px 12px 6px 7px;border-radius:999px;background:var(--glass);border:1px solid var(--glassb);color:#f5f3ee;font:500 12.5px 'Space Grotesk',sans-serif;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);width:max-content;max-width:min(340px,70vw)}
+#gdHud.off .gd-dir{display:none}
+#gdHud .gd-dir i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;color:#fff;background:linear-gradient(135deg,var(--acc2),var(--acc));transition:transform .2s linear;box-shadow:0 0 12px rgba(242,107,29,.6)}
+#gdHud .gd-dir span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gdHud .gd-dir b{color:#fdba74;font-family:'JetBrains Mono',monospace}
+#gdHud .gd-btns{display:flex;gap:6px;pointer-events:auto}
+#gdHud .gd-btns button{padding:7px 11px;border-radius:10px;background:var(--glass);border:1px solid var(--glassb);color:#f1efe9;font:600 12px 'Space Grotesk',sans-serif;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .15s,transform .12s}
+#gdHud .gd-btns button:hover{background:rgba(242,107,29,.85);transform:translateY(-1px)}
+#objTrack:hover{border-left-color:#fff!important}
+body.cine #gdHud{display:none}
+@media(max-width:640px){#gdHud{left:8px;top:132px}#gdHud .gd-btns button{padding:6px 9px;font-size:11px}}
+
+/* ---------- tutoriel ---------- */
+.gd-tip{position:fixed;z-index:120;width:min(290px,86vw);padding:14px 16px 12px;border-radius:16px;background:#fffdf9;color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.45);animation:gdin .25s ease}
+.gd-tip::before{content:'';position:absolute;top:-7px;left:calc(50% - 7px);width:14px;height:14px;background:#fffdf9;transform:rotate(45deg)}
+.gd-tip.up::before{top:auto;bottom:-7px}
+.gd-tip small{font:700 10px 'JetBrains Mono',monospace;color:var(--acc-d);letter-spacing:.1em}
+.gd-tip b{display:block;font-size:15px;margin:2px 0 4px}.gd-tip p{font-size:13px;line-height:1.45;color:#57514a}
+.gd-tip div{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.gd-tip button{padding:7px 12px;border-radius:9px;font:600 12px 'Space Grotesk',sans-serif;color:#6f6a63}
+.gd-tip button.pri{background:linear-gradient(135deg,var(--acc2),var(--acc));color:#fff}
+.gd-focus{outline:3px solid var(--acc)!important;outline-offset:4px;border-radius:12px;animation:gdpulse 1.2s ease-in-out infinite}
+@keyframes gdin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes gdpulse{50%{outline-color:rgba(242,107,29,.35)}}
+
+/* ---------- menu d'accueil ---------- */
+.mplay{background:linear-gradient(135deg,#fff,#f4ede3)!important;box-shadow:0 18px 50px rgba(0,0,0,.35),0 0 0 4px rgba(242,107,29,.0)!important;transition:transform .15s,box-shadow .2s!important}
+.mplay:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 22px 60px rgba(0,0,0,.4),0 0 0 4px rgba(242,107,29,.45)!important}
+.mplay svg{color:var(--acc)}
+.mrow2{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.mrow2 .msave{margin-top:0}
+.msave{transition:background .15s,transform .12s}
+.msave:hover{background:rgba(242,107,29,.8)!important;transform:translateY(-1px)}
+.mchips b{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+
+/* ---------- duel : cartes lisibles ---------- */
+.hand .card.no{filter:saturate(.55) brightness(.82)!important;opacity:1!important}
+.hand .card.play{filter:none!important}
+#endT{transition:transform .12s,box-shadow .2s}
+#endT.glow{background:linear-gradient(135deg,var(--acc2),var(--acc))!important;color:#fff!important;box-shadow:0 0 0 0 rgba(242,107,29,.6);animation:endglow 1.6s ease-in-out infinite}
+@keyframes endglow{50%{box-shadow:0 0 0 10px rgba(242,107,29,0)}}
+body.opt-bigcards .hand .card.sm{zoom:1.35}
+@media(max-width:700px){body.opt-bigcards .hand .card.sm{zoom:1.12}}
+
+/* ---------- notifications : en haut, ne cachent plus les boutons ---------- */
+.toast{bottom:auto!important;top:74px!important}
+
+/* ---------- options amusantes ---------- */
+body.opt-holo .card{position:relative}
+body.opt-holo .card::before{content:'';position:absolute;inset:0;border-radius:inherit;z-index:3;pointer-events:none;mix-blend-mode:color-dodge;opacity:.45;
+  background:linear-gradient(115deg,transparent 20%,rgba(255,0,150,.5) 32%,rgba(0,220,255,.5) 44%,rgba(255,240,0,.5) 56%,transparent 70%) 0 0/250% 250%;animation:holo 4s linear infinite}
+@keyframes holo{to{background-position:250% 250%}}
+body.photo #story .topbar,body.photo #objTrack,body.photo #gdHud,body.photo .phbtn,body.photo .actbtn,body.photo .camrot,body.photo .shint,body.photo #fpCross,body.photo #mmap,body.photo .ph-back,body.photo #net65,body.photo .toast,body.photo #drive63b{display:none!important}
+#photoBar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:130;display:flex;gap:8px;padding:6px;border-radius:14px;background:var(--glass);border:1px solid var(--glassb);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#photoBar button{padding:9px 14px;border-radius:10px;color:#fff;font:600 13px 'Space Grotesk',sans-serif}
+#photoBar #phShot{background:linear-gradient(135deg,var(--acc2),var(--acc))}
+.photo-flash{position:fixed;inset:0;z-index:140;background:#fff;animation:pflash .45s ease forwards;pointer-events:none}
+@keyframes pflash{from{opacity:.9}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){body.opt-holo .card::before,#endT.glow,.gd-focus{animation:none}}

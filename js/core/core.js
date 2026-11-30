@@ -33,7 +33,7 @@ const owned=id=>S.col[id]||0;
 const $=q=>document.querySelector(q);
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms*(typeof G!=="undefined"&&G&&window.DUEL_SPEED?window.DUEL_SPEED:1)));
 function toast(t,d){const e=$('#toast');e.classList.toggle('top',!!(document.querySelector('#dlg.on')||document.querySelector('#modal.on')));e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),d||2200)}
 function gearSVG(color,r=100){return `<path d="${gearPath(r,14,16)}" fill="none" stroke="${color}" stroke-width="5"/><circle r="${r*.38}" fill="none" stroke="${color}" stroke-width="5"/><circle r="${r*.12}" fill="${color}"/>`}
 $('#gearLogo').innerHTML=gearSVG('#16181d');
