@@ -88,7 +88,7 @@ curObjective=function(){const s=stS(),qs=qsS();
   const cur=q=>{const st=qs[q.id];return{h:q.n,t:q.steps[st.st].t}};
   const tq=QS.find(q=>q.id===s.track&&qs[q.id]&&!qs[q.id].done);if(tq)return cur(tq);
   if(!s.intro)return{h:'La rentrée',t:'Parle au délégué de promo (département GMP)'};
-  if(piecesFound()<4){const miss=['tech','cao','lean','maths'].filter(k=>!s.won[k]).map(k=>PCE[k]);return{h:`Pièces du puzzle · ${piecesFound()}/4`,t:`Bats ${miss.join(', ')} (département GMP)`}}
+  if(piecesFound()<4){const miss=['tech','cao','lean','maths'].filter(k=>!s.won[k]).map(k=>PCE[k]);return{h:`Épreuves de la rentrée · ${piecesFound()}/4`,t:`Bats ${miss.join(', ')} (département GMP)`}}
   if(!s.won.cheffe)return{h:'Le duel de la direction',t:'Bats Pierre Malige dans le département GMP'};
   for(const id of MAIN_CHAIN){const q=QS.find(x=>x.id===id);if(!q)continue;
     if(!qs[id]&&(!q.req||q.req(s))){const who=whoName(q.giver);return{h:q.n,t:`Va voir ${who} (${q.where})`}}

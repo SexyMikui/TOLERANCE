@@ -16,7 +16,7 @@ QE2.npc('hall',{id:'maelle',n:'Maëlle · Radio Fleuriaye',x:40,y:58,coat:'#7c3a
 QE2.npc('atelier',{id:'noah',n:'Noah · apprenti BUT1',x:40,y:62,coat:'#0ea5e9',seed:'noah apprenti but1'},
  ['Je suis en BUT1, je découvre tout. C’est quoi une gamme d’usinage déjà ?','Le technicien m’a dit de ne jamais toucher le bouton rouge. Pourquoi il est si tentant ?','Un jour je ferai une pièce à 20/20, tu verras.']);
 QE2.npc('tournoi',{id:'rival',n:'Kerian Le Bihan · IUT de Saint-Nazaire',x:66,y:58,coat:'#1e3a8a',seed:'kerian le bihan saint nazaire',show:()=>done('s2c5')},
- ['Saint-Nazaire, chantiers navals, on construit des paquebots. Vous, vous faites des puzzles.','Tu verras au Grand Prix.','Votre prototype ? Joli. Pour un porte-clés.']);
+ ['Saint-Nazaire, chantiers navals, on construit des paquebots. Vous, vous jouez aux cartes.','Tu verras au Grand Prix.','Votre prototype ? Joli. Pour un porte-clés.']);
 QE2.npc('bouffay',{id:'mecene',n:'Mme Rivallain · fondation industrielle',x:250,y:160,coat:'#be123c',seed:'madame rivallain mecene',fem:true,hs:12},
  ['Notre fondation soutient les jeunes ingénieurs de la région.','Un dossier clair, des chiffres, un prototype : voilà ce que j’aime.','Nantes a toujours été une ville d’industrie, vous savez.']);
 

@@ -108,7 +108,7 @@ QS.push(
    Q('cheffe','Passe la soutenance devant Pierre Malige (bureau de la direction)','Pour commencer ta soutenance, tu présentes…',['Le contexte : l’entreprise et ta mission','Tes notes du semestre 1','Le menu du RU'],0,'On pose toujours le contexte (entreprise, service, problématique) avant les solutions techniques.')],
   rew:{t:150,free:1,cards:['Rapport de stage','Soutenance de stage','Diapo de soutenance']}},
  {id:'diplome',n:'Le diplôme du BUT GMP',giver:'cheffe',req:s=>qDone('audit'),where:'Bureau de la direction',ch:'fin',
-  intro:["Tu as sauvé l’Animation Puzzle. Il reste à valider ton diplôme.","Termine au moins six quêtes du département et bats au moins dix enseignants en duel."],
+  intro:["Les épreuves, l’audit, le Grand Prix… Il reste à valider ton diplôme.","Termine au moins six quêtes du département et bats au moins dix enseignants en duel."],
   steps:[{npc:'cheffe',t:'Termine au moins 6 quêtes, puis reviens voir Pierre Malige',need:()=>QS.filter(q=>q.id!=='diplome'&&qsS()[q.id]&&qsS()[q.id].done).length>=6,needLines:["Pas encore six quêtes terminées. Ouvre ton journal (téléphone → Quêtes) pour voir où tu en es."],lines:["Six quêtes, c’est un vrai parcours d’ingénieur… pardon, de technicien supérieur."]},
    {npc:'cheffe',t:'Bats au moins 10 enseignants en duel, puis reviens voir Pierre Malige',need:()=>Object.keys(stS().tw||{}).length>=10,needLines:["Il te faut encore battre des enseignants. Ils sont dans le département, le hall, la halle techno et sur le campus."],lines:["Dix enseignants vaincus. Le jury délibère…","… Le BUT Génie Mécanique et Productique t’est attribué. Félicitations !"]}],
   rew:{t:300,free:3,cards:['Diplôme du BUT GMP','Remise des diplômes']}}
@@ -210,7 +210,7 @@ const PCE={tech:'le technicien d’atelier',cao:'Sébastien Le Loch',lean:'Tony 
 function qDone(id){const x=qsS()[id];return !!(x&&x.done)}
 function chapters(){const s=stS(),gmp=QS.filter(q=>q.ch==='gmp');return[
  ['La rentrée','Parle au délégué de promo, dans le département GMP.',s.intro?1:0,1],
- ['Les pièces du puzzle','Bats les quatre enseignants qui gardent les pièces A, B, C et D.',piecesFound(),4],
+ ['Les épreuves de la rentrée','Bats les quatre enseignants qui font passer les épreuves A, B, C et D.',piecesFound(),4],
  ['Le duel de la direction','Rapporte les pièces et bats Pierre Malige.',s.won.cheffe?1:0,1],
  ['La nuit à la halle','La Bellotti s’est arrêtée en pleine nuit. Qui était là ?',qDone('nuit')?1:0,1],
  ['L’audit','Défends la halle technologique face au cabinet Optimax.',qDone('audit')?1:0,1],
@@ -221,7 +221,7 @@ function chapters(){const s=stS(),gmp=QS.filter(q=>q.ch==='gmp');return[
 function curObjective(){const s=stS(),qs=qsS();
   const tq=QS.find(q=>q.id===s.track&&qs[q.id]&&!qs[q.id].done);if(tq){const st=qs[tq.id];return{h:tq.n,t:tq.steps[st.st].t}}
   if(!s.intro)return{h:'La rentrée',t:'Parle au délégué de promo (département GMP)'};
-  if(piecesFound()<4){const miss=['tech','cao','lean','maths'].filter(k=>!s.won[k]).map(k=>PCE[k]);return{h:`Pièces du puzzle · ${piecesFound()}/4`,t:`Bats ${miss.join(', ')} (département GMP)`}}
+  if(piecesFound()<4){const miss=['tech','cao','lean','maths'].filter(k=>!s.won[k]).map(k=>PCE[k]);return{h:`Épreuves de la rentrée · ${piecesFound()}/4`,t:`Bats ${miss.join(', ')} (département GMP)`}}
   if(!s.won.cheffe)return{h:'Le duel de la direction',t:'Bats Pierre Malige dans le département GMP'};
   for(const id of ['nuit','audit','diplome']){const q=QS.find(x=>x.id===id);if(!qs[id]&&(!q.req||q.req(s)))return{h:q.n,t:`Va voir ${({nuit:'le technicien d’atelier (département GMP)',audit:'Pierre Malige (département GMP)',diplome:'Pierre Malige (département GMP)'})[id]}`};if(qs[id]&&!qs[id].done)return{h:q.n,t:q.steps[qs[id].st].t}}
   const aq=QS.find(q=>qs[q.id]&&!qs[q.id].done);if(aq){const st=qs[aq.id];return{h:aq.n,t:aq.steps[st.st].t}}

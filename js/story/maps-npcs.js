@@ -71,22 +71,22 @@ function npcScript(id){
     case 'deleg':
       if(!s.intro)return{lines:[
         "Salut ! Bienvenue au département GMP de l'IUT de Nantes, campus de la Fleuriaye.",
-        "Grosse galère : la veille de l'Animation Puzzle, les quatre pièces maîtresses du puzzle de la promo ont disparu.",
-        "La rumeur dit que les profs les ont récupérées… et qu'ils ne les rendront qu'à quelqu'un capable de les battre aux cartes.",
-        "Pièce A : à l'atelier. Pièce B : en salle CAO. Pièce C : en salle orga. Pièce D : dans l'amphi.",
+        "Ici, l'année ne commence vraiment qu'après les quatre épreuves de la rentrée : quatre profs à battre aux cartes.",
+        "C'est une vieille tradition du département. Chaque prof te remet une pièce gravée A, B, C ou D, et la dernière épreuve, c'est Pierre Malige.","Et entre nous… cette année, tout le monde est tendu. Il paraît que la halle technologique est menacée. Les profs veulent voir si la nouvelle promo a du niveau.",
+        "Épreuve A : le technicien d'atelier. B : la salle CAO. C : la salle orga. D : les maths, dans l'amphi.",
         "Les profs du département sont dans leurs salles ici, mais aussi dans le hall, la halle techno et dehors. Chacun te donne sa carte si tu le bats. Le hall est par la porte du bas.",
         "ZQSD pour marcher, glisse pour regarder autour de toi (sur téléphone, touche le sol pour avancer). Ton téléphone (touche T) contient tes boosters, ton deck et ton journal. Tiens, un booster pour te lancer !"],
         end:()=>{s.intro=1;S.free++;save();toast('+1 booster gratuit')}};
-      if(w.cheffe)return{lines:["T'as sauvé l'Animation Puzzle 2026. Toute la promo GMP3 te doit un café.","Va défier les autres profs pour compléter ta collection !"]};
-      return{lines:[`Tu as ${np}/4 pièces du puzzle.`,np<4?"Continue, les profs t'attendent dans leurs salles.":"Les quatre ! Fonce au bureau de la direction, Pierre Malige t'attend."]};
-    case 'tech':return duelScript('tech',["Ah, tu viens pour la pièce A ? Je l'ai rangée entre la Bellotti et le tour.","Lunettes sur le nez, et montre-moi ce que vaut ton deck."],["Revanche ? Toujours partant."]);
-    case 'cao':return duelScript('cao',["La pièce B ? Elle est dans un assemblage contraint à 100 %.","Tu la veux ? Bats-moi en duel."],["Une revanche ?"]);
-    case 'lean':return duelScript('lean',["Tu cherches la pièce C depuis vingt minutes… c'est du Muda, ça.","Un duel, en flux tiré. Si tu gagnes, je te la rends."],["On refait un Kaizen ?"]);
-    case 'maths':return duelScript('maths',["La pièce D ? Elle est cachée dans une intégrale double.","Résous ce duel, et je te la donne."],["Encore un exercice ?"]);
-    case 'rdm':return duelScript('rdm',["Je n'ai pas de pièce du puzzle.","Mais si tu veux savoir où la poutre casse, c'est ici. Duel bonus."],["La poutre tient toujours. Une autre ?"]);
+      if(w.cheffe)return{lines:["Tu as passé toutes les épreuves de la rentrée. Toute la promo GMP3 te doit un café.","Va défier les autres profs pour compléter ta collection !"]};
+      return{lines:[`Épreuves de la rentrée réussies : ${np}/4.`,np<4?"Continue, les profs t'attendent dans leurs salles.":"Les quatre ! Fonce au bureau de la direction, Pierre Malige t'attend."]};
+    case 'tech':return duelScript('tech',["Ah, l'épreuve d'atelier ! La pièce A, je la remets à ceux qui savent jouer.","Lunettes sur le nez, et montre-moi ce que vaut ton deck."],["Revanche ? Toujours partant."]);
+    case 'cao':return duelScript('cao',["L'épreuve de CAO : un assemblage contraint à 100 %, et un duel.","Tu la veux ? Bats-moi en duel."],["Une revanche ?"]);
+    case 'lean':return duelScript('lean',["L'épreuve d'organisation. Attendre, c'est du Muda : on joue tout de suite.","Un duel en flux tiré. Si tu gagnes, la pièce C est à toi."],["On refait un Kaizen ?"]);
+    case 'maths':return duelScript('maths',["L'épreuve de maths. Plus redoutable qu'une intégrale double.","Gagne ce duel, et la pièce D est à toi."],["Encore un exercice ?"]);
+    case 'rdm':return duelScript('rdm',["Je ne fais pas partie des épreuves de la rentrée.","Mais si tu veux savoir où la poutre casse, c'est ici. Duel bonus."],["La poutre tient toujours. Une autre ?"]);
     case 'cheffe':
-      if(np<4)return{lines:["Le puzzle de la promo, c'est important pour le département.",`Tu n'as que ${np} pièce${np>1?'s':''} sur 4. Reviens quand tu les auras toutes.`]};
-      return duelScript('cheffe',["Les quatre pièces… Impressionnant.","Dernier duel : si tu gagnes, ton année est validée."],["Tu veux encore me défier ? Très bien."]);
+      if(np<4)return{lines:["Les épreuves de la rentrée, c'est ce qui me dit si une promo est prête.",`Tu n'en as réussi que ${np} sur 4. Reviens quand tu les auras toutes.`]};
+      return duelScript('cheffe',["Les quatre épreuves… Impressionnant.","La dernière, c'est moi. Et j'ai besoin d'étudiants solides : la halle passe un audit dans quelques semaines."],["Tu veux encore me défier ? Très bien."]);
     case 'ru':{
       const ok=Date.now()-(s.ru||0)>30*60*1000;
       if(ok&&s.izly>0)return{lines:["Bonjour ! Moi c'est Richard, chef de cuisine du CROUS.","Aujourd'hui : poisson pané, purée, et un booster en dessert. Je débite ton Izly.","Bon appétit !"],end:()=>{s.ru=Date.now();s.izly--;S.free++;save();toast(`+1 booster · il te reste ${s.izly} repas sur Izly`)}};

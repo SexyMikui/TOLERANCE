@@ -150,3 +150,21 @@ body.photo #story .topbar,body.photo #objTrack,body.photo #gdHud,body.photo .phb
 .photo-flash{position:fixed;inset:0;z-index:140;background:#fff;animation:pflash .45s ease forwards;pointer-events:none}
 @keyframes pflash{from{opacity:.9}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){body.opt-holo .card::before,#endT.glow,.gd-focus{animation:none}}
+
+/* ---------- cinématique d'introduction ---------- */
+#intro70{position:fixed;inset:0;z-index:150;pointer-events:none;display:none}
+#intro70.on{display:block}
+#intro70 .ib{position:absolute;left:0;right:0;height:11vh;background:#000;transition:height .8s ease}
+#intro70 .ib.t{top:0}#intro70 .ib.b{bottom:0}
+#intro70 .ifade{position:absolute;inset:0;background:#000;opacity:1;transition:opacity .45s ease}
+#intro70 .icap{position:absolute;left:clamp(18px,6vw,80px);bottom:calc(11vh + 26px);max-width:min(560px,88vw);color:#fff;opacity:0;transform:translateY(10px);transition:opacity .7s ease,transform .7s ease;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+#intro70 .icap.in{opacity:1;transform:none}
+#intro70 .icap small{font:700 11px 'JetBrains Mono',monospace;letter-spacing:.18em;text-transform:uppercase;color:#fdba74}
+#intro70 .icap h2{font:700 clamp(28px,5vw,48px)/1.05 'Space Grotesk',sans-serif;letter-spacing:-.02em;margin:6px 0 10px}
+#intro70 .icap p{font:400 clamp(14px,1.8vw,17px)/1.5 'Space Grotesk',sans-serif;color:#e7e5e0}
+#intro70 .idots{position:absolute;right:clamp(18px,4vw,48px);bottom:calc(11vh + 30px);display:flex;gap:6px}
+#intro70 .idots b{width:22px;height:3px;border-radius:2px;background:rgba(255,255,255,.25)}
+#intro70 .idots b.on{background:#f26b1d}
+#intro70 .iskip{position:absolute;right:18px;top:calc(11vh + 14px);pointer-events:auto;padding:8px 14px;border-radius:10px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);color:#fff;font:600 13px 'Space Grotesk',sans-serif;cursor:pointer}
+#intro70 .iskip:hover{background:rgba(242,107,29,.85)}
+body.intro70 #story .topbar,body.intro70 #gdHud,body.intro70 #mmap,body.intro70 .phbtn,body.intro70 .actbtn,body.intro70 #objTrack,body.intro70 .toast,body.intro70 .gd-tip{display:none!important}
