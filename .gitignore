@@ -1,0 +1,4 @@
+desktop/.build/
+desktop/*.exe
+desktop/TOLERANCE.html
+node_modules/

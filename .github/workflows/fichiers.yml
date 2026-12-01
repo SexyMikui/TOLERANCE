@@ -1,0 +1,36 @@
+# Refait TOLERANCE.exe et TOLERANCE.html à chaque modification du jeu, et les publie dans les Releases
+name: Fichiers du jeu
+
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'css/**', 'js/**', 'desktop/**', '.github/workflows/fichiers.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fichiers:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Fabriquer TOLERANCE.exe
+        run: bash desktop/build-windows.sh
+      - name: Fabriquer TOLERANCE.html
+        run: node desktop/build-single-html.js
+      - name: Publier la Release « latest »
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest desktop/TOLERANCE.exe desktop/TOLERANCE.html \
+            --title "TOLÉRANCE — un seul fichier" \
+            --notes "**TOLERANCE.exe** (Windows) : télécharge-le puis double-clique dessus. F11 : plein écran. **TOLERANCE.html** : tout le jeu dans une page, double-clique pour l'ouvrir dans ton navigateur. Le mode en ligne demande une connexion Internet. Version en ligne : https://sexymikui.github.io/TOLERANCE/" \
+            --latest
