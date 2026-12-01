@@ -168,3 +168,58 @@ body.photo #story .topbar,body.photo #objTrack,body.photo #gdHud,body.photo .phb
 #intro70 .iskip{position:absolute;right:18px;top:calc(11vh + 14px);pointer-events:auto;padding:8px 14px;border-radius:10px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);color:#fff;font:600 13px 'Space Grotesk',sans-serif;cursor:pointer}
 #intro70 .iskip:hover{background:rgba(242,107,29,.85)}
 body.intro70 #story .topbar,body.intro70 #gdHud,body.intro70 #mmap,body.intro70 .phbtn,body.intro70 .actbtn,body.intro70 #objTrack,body.intro70 .toast,body.intro70 .gd-tip{display:none!important}
+
+/* =====================================================================
+   v74 — tout rentre, partout (écran, mobile, téléphone du jeu)
+   Les cartes se dimensionnent sur la largeur RÉELLE de leur grille
+   (requêtes de conteneur) au lieu de la largeur de la fenêtre : la même
+   grille s'adapte donc au PC, au mobile et à l'appli du téléphone.
+   Une carte fait 15 × 21,4 « em » : taille de police = largeur de case / 15.
+   ===================================================================== */
+/* ---------- 10 boosters ---------- */
+.mgrid{container-type:inline-size;--mc:8;--mg:10px;grid-template-columns:repeat(var(--mc),minmax(0,1fr))!important;gap:var(--mg)!important;width:100%;max-width:1100px}
+#mgrid.mgrid .flip,.ph-appbody #mgrid .flip{font-size:calc((100cqw - (var(--mc) - 1) * var(--mg)) / var(--mc) / 15.4)!important;max-width:none!important}
+.mgrid .newb{font-size:clamp(7px,2.2cqw,9px)!important}
+@media(max-width:1000px){.mgrid{--mc:6}}
+@media(max-width:700px){.mgrid{--mc:5;--mg:7px}}
+@media(max-width:480px){.mgrid{--mc:4;--mg:6px}}
+.inphone .mgrid{--mc:4;--mg:5px}
+.rsum{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:100%}
+.inphone .rsum .rpill{font-size:11px}
+/* ---------- collection ---------- */
+.grid{container-type:inline-size;--gc:6;--gg:12px;grid-template-columns:repeat(var(--gc),minmax(0,1fr))!important;gap:var(--gg)!important}
+#cgrid.grid .card,.ph-appbody #cgrid .card{font-size:var(--fs)!important;--fs:calc((100cqw - (var(--gc) - 1) * var(--gg)) / var(--gc) / 15.3)!important;margin:0!important}
+.grid .slot{contain-intrinsic-size:auto 200px}
+@media(max-width:1150px){.grid{--gc:5}}
+@media(max-width:900px){.grid{--gc:4}}
+@media(max-width:640px){.grid{--gc:3;--gg:8px}}
+@media(max-width:400px){.grid{--gc:2;--gg:8px}}
+.inphone .grid,.ph-appbody #cgrid{--gc:2;--gg:8px;grid-template-columns:repeat(var(--gc),minmax(0,1fr))!important}
+/* ---------- un booster (5 cartes) ---------- */
+.recap{container-type:inline-size;width:100%;max-width:900px;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.recap .slot .card,.ph-appbody .recap .slot .card{font-size:var(--fs)!important;--fs:calc((100cqw - 40px) / 5 / 15.3)!important;margin:0!important}
+@media(max-width:560px){.recap{grid-template-columns:repeat(3,minmax(0,1fr))}.recap .slot .card,.ph-appbody .recap .slot .card{font-size:var(--fs)!important;--fs:calc((100cqw - 20px) / 3 / 15.3)!important}}
+.inphone .recap{grid-template-columns:repeat(3,minmax(0,1fr))}.inphone .recap .slot .card,.ph-appbody .recap .slot .card{font-size:var(--fs)!important;--fs:calc((100cqw - 20px) / 3 / 15.3)!important}
+/* ---------- filtres : une ligne qui défile sur petit écran et dans le téléphone ---------- */
+@media(max-width:640px){.filters{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-left:-4px;margin-right:-4px;padding:0 4px 2px;-webkit-mask:linear-gradient(90deg,#000 88%,transparent)}.filters::-webkit-scrollbar{display:none}.filters .chip{flex:none}}
+.inphone .filters{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;-webkit-mask:linear-gradient(90deg,#000 88%,transparent)}
+.inphone .filters::-webkit-scrollbar{display:none}
+.inphone .filters .chip{flex:none;padding:6px 10px!important;font-size:12px!important}
+/* ---------- deck dans le téléphone : une colonne, le deck d'abord ---------- */
+.inphone .dk{display:flex!important;flex-direction:column-reverse;gap:10px}
+.inphone .dk .panel{min-width:0;padding:10px!important}
+.inphone .rows{max-height:none!important}
+.inphone .row{min-width:0;font-size:12px}
+.row>*{min-width:0}
+.row span,.row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---------- écrans dans le téléphone : marges et largeur ---------- */
+.inphone{position:absolute!important;inset:0!important;overflow-y:auto!important;overflow-x:hidden!important}
+.inphone .topbar{display:none!important}
+.inphone .wrap{padding:10px 12px 30px!important;max-width:none!important}
+.inphone .bst{padding:10px!important;gap:12px!important}
+.inphone .bst h3{font-size:17px!important}
+.inphone .bst .btn{padding:9px 12px;font-size:13px}
+.inphone .opps{grid-template-columns:1fr!important}
+.inphone .bstats,.inphone .odds{font-size:10px!important}
+.inphone *{max-width:100%}
+.inphone .card,.inphone .flip,.inphone .flip .inner{max-width:none}
